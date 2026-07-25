@@ -29,6 +29,8 @@ const sections: { title: string; screens: { label: string; route: string; note?:
       { label: 'Home', route: '/(tabs)/home' },
       { label: 'Tounsya AI assistant', route: '/ai' },
       { label: 'Explore (tabs, chips, filters)', route: '/(tabs)/explore' },
+      { label: 'Community feed', route: '/community', note: 'moments · questions · info · recos' },
+      { label: 'Community post — Question & Best Answer', route: '/community/cp2' },
       { label: 'Moments feed', route: '/moments' },
     ],
   },
@@ -37,6 +39,7 @@ const sections: { title: string; screens: { label: string; route: string; note?:
     screens: [
       { label: 'Create offer', route: '/create/offer' },
       { label: 'Create request', route: '/create/request' },
+      { label: 'Community post composer', route: '/create/post', note: '5 post types' },
       { label: 'Share a moment', route: '/create/moment' },
       { label: 'Create event', route: '/create/event' },
       { label: 'Create transport trip', route: '/create/transport' },
@@ -79,7 +82,6 @@ const sections: { title: string; screens: { label: string; route: string; note?:
     title: 'H · Matching (opt-in)',
     screens: [
       { label: 'Matching gate (off by default)', route: '/matching' },
-      { label: 'Matching profile setup', route: '/matching/setup' },
       { label: 'Discover deck', route: '/matching/deck', note: 'after enabling' },
       { label: 'It’s a Match', route: '/match-celebration' },
       { label: 'Matching settings', route: '/matching/settings' },

@@ -1,35 +1,26 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Svg, { Path } from 'react-native-svg';
-import { LogoLockup } from '../src/components/Logo';
+import { TounsyaMark } from '../src/components/TounsyaLogo';
 import { useApp } from '../src/state/AppState';
-import { colors } from '../src/theme/tokens';
+import { colors, font } from '../src/theme/tokens';
 
-/** Subtle repeated arch silhouette along the bottom, as in the reference splash. */
-function ArchPattern() {
-  const arches = Array.from({ length: 9 });
-  return (
-    <View style={styles.pattern} pointerEvents="none">
-      {arches.map((_, i) => (
-        <Svg key={i} width={44} height={64} viewBox="0 0 44 64">
-          <Path
-            d="M4 64 V26 C4 12 12 4 22 4 C32 4 40 12 40 26 V64"
-            stroke="rgba(255,247,232,0.12)"
-            strokeWidth={2}
-            fill="none"
-          />
-        </Svg>
-      ))}
-    </View>
-  );
-}
+/**
+ * Splash — built to the approved Figma frame `01-splash` (390x844): cream
+ * ground, the logo mark, the Tounsya wordmark and a single line of support
+ * copy, as one optically centred stack.
+ *
+ * Frame metrics: mark 83x64 at y=328, wordmark at y=440, caption at y=489.
+ * The stack's centre sits 7px above the frame centre, which the container's
+ * bottom padding reproduces at any height.
+ */
+const MARK_WIDTH = 83;
 
 export default function Splash() {
   const router = useRouter();
   const { isAuthed } = useApp();
   const fade = useRef(new Animated.Value(0)).current;
-  const rise = useRef(new Animated.Value(16)).current;
+  const rise = useRef(new Animated.Value(12)).current;
 
   useEffect(() => {
     Animated.parallel([
@@ -44,10 +35,11 @@ export default function Splash() {
 
   return (
     <View style={styles.container}>
-      <Animated.View style={{ opacity: fade, transform: [{ translateY: rise }] }}>
-        <LogoLockup markSize={72} onDark />
+      <Animated.View style={{ opacity: fade, transform: [{ translateY: rise }], alignItems: 'center' }}>
+        <TounsyaMark size={MARK_WIDTH} />
+        <Text style={styles.wordmark}>Tounsya</Text>
+        <Text style={styles.caption}>The Tunisian community, wherever you are</Text>
       </Animated.View>
-      <ArchPattern />
     </View>
   );
 }
@@ -55,17 +47,27 @@ export default function Splash() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.navyDeep,
+    backgroundColor: colors.cream,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 20,
+    // Lifts the stack to the frame's optical centre.
+    paddingBottom: 14,
   },
-  pattern: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    overflow: 'hidden',
+  wordmark: {
+    fontFamily: font.serifBold,
+    fontSize: 40,
+    lineHeight: 48,
+    color: colors.navyDeep,
+    textAlign: 'center',
+    marginTop: 33,
+  },
+  caption: {
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.slate,
+    textAlign: 'center',
+    marginTop: 5,
   },
 });

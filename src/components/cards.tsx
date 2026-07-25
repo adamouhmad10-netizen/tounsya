@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, font, radius, spacing, type } from '../theme/tokens';
 import type { EventItem, Fundraiser, Listing, Moment, Product, Trip } from '../data/types';
@@ -85,50 +85,104 @@ export function EventCard({ event }: { event: EventItem }) {
   const router = useRouter();
   const { participating, toggleParticipating } = useApp();
   const going = participating.includes(event.id);
-
   return (
-    <View style={{ flexDirection: 'row', gap: spacing.md, marginBottom: spacing.xl }}>
-      <View style={{ alignItems: 'center', width: 44 }}>
-        <View style={styles.dateBubble}>
-          <Text style={{ fontFamily: font.serif, fontSize: 17, color: colors.white }}>{event.day}</Text>
+    <View style={evStyles.row}>
+      {/* Left rail: date bubble + timeline line, as the frame draws it. */}
+      <View style={evStyles.rail}>
+        <View style={evStyles.bubble}>
+          <Text style={evStyles.bubbleDay}>{event.day}</Text>
         </View>
-        <Text style={[type.caption, { marginTop: 4, color: colors.coral, fontFamily: font.semibold }]}>{event.month}</Text>
-        <View style={styles.timelineLine} />
+        <Text style={evStyles.bubbleMonth}>{event.month}</Text>
+        <View style={evStyles.timeline} />
       </View>
-      <Card padded={false} onPress={() => router.push(`/event/${event.id}`)} style={{ flex: 1 }}>
-        <View style={{ height: 108, backgroundColor: event.dark ? colors.navy : event.tint }}>
-          <Illustration name={event.illustration} width="100%" height={108} background={event.dark ? colors.navy : event.tint} />
+
+      <View style={evStyles.card}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={event.title}
+          onPress={() => router.push(`/event/${event.id}`)}
+          style={({ pressed }) => pressed && { opacity: 0.97 }}
+        >
+        <View style={{ height: 96, backgroundColor: event.dark ? colors.navy : event.tint }}>
+          <Illustration name={event.illustration} width="100%" height={96} background={event.dark ? colors.navy : event.tint} />
         </View>
-        <View style={{ padding: spacing.lg }}>
-          <Text style={[type.subheading, { marginBottom: 7 }]} numberOfLines={2}>{event.title}</Text>
-          <View style={styles.metaRow}>
-            <Icon name="clock" size={13} color={colors.faint} />
-            <Text style={type.small}>{event.time}</Text>
-            <Text style={[type.small, { color: colors.faint }]}>·</Text>
-            <Icon name="mapPin" size={13} color={colors.faint} />
-            <Text style={[type.small, { flexShrink: 1 }]} numberOfLines={1}>{event.city}</Text>
+        <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+          <Text style={evStyles.title} numberOfLines={2}>{event.title}</Text>
+          <View style={evStyles.meta}>
+            <Icon name="clock" size={14} color={colors.faint} />
+            <Text style={evStyles.metaText}>{event.time}</Text>
+            <Text style={[evStyles.metaText, { color: colors.faint }]}>·</Text>
+            <Icon name="mapPin" size={14} color={colors.faint} />
+            <Text style={[evStyles.metaText, { flexShrink: 1 }]} numberOfLines={1}>{event.city}</Text>
           </View>
-          <View style={[styles.metaRow, { marginTop: 10 }]}>
-            <Avatar initial={event.organizer.initial} color={event.organizer.color} size={24} />
-            <Text style={[type.small, { flex: 1 }]} numberOfLines={1}>
-              {event.organizer.name} · {event.going + (going ? 1 : 0)} going
-            </Text>
-            <Pressable
-              onPress={() => toggleParticipating(event.id)}
-              accessibilityRole="button"
-              style={[styles.participateBtn, going && { backgroundColor: colors.green }]}
-            >
-              {going && <Icon name="check" size={13} color={colors.white} strokeWidth={3} />}
-              <Text style={{ fontFamily: font.semibold, fontSize: 12.5, color: colors.white }}>
-                {going ? 'Going' : 'Participate'}
-              </Text>
-            </Pressable>
+          <View style={[evStyles.meta, { marginTop: 10 }]}>
+            <Avatar initial={event.organizer.initial} color={event.organizer.color} size={22} />
+            <Text style={[evStyles.metaText, { flex: 1, minWidth: 0 }]} numberOfLines={1}>{event.organizer.name}</Text>
+            <Icon name="users" size={14} color={colors.faint} />
+            <Text style={evStyles.metaText}>{event.going + (going ? 1 : 0)} going</Text>
           </View>
         </View>
-      </Card>
+        </Pressable>
+        <View style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
+          <Pressable
+            onPress={() => toggleParticipating(event.id)}
+            accessibilityRole="button"
+            accessibilityLabel={going ? 'Cancel participation' : 'Participate'}
+            style={({ pressed }) => [
+              evStyles.cta,
+              { backgroundColor: going ? colors.green : colors.coral },
+              pressed && { opacity: 0.9 },
+            ]}
+          >
+            <Text style={evStyles.ctaLabel} numberOfLines={1}>{going ? 'Going' : 'Participate'}</Text>
+          </Pressable>
+        </View>
+      </View>
     </View>
   );
 }
+
+const evStyles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 12, marginBottom: 18 },
+  rail: { width: 40, alignItems: 'center' },
+  bubble: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bubbleDay: { fontFamily: font.serifBold, fontSize: 16, color: colors.white },
+  bubbleMonth: {
+    fontFamily: font.semibold,
+    fontSize: 10,
+    letterSpacing: 0.6,
+    color: colors.coral,
+    marginTop: 4,
+  },
+  timeline: { flex: 1, width: 1.4, backgroundColor: colors.lineStrong, marginTop: 8, borderRadius: 1 },
+  card: {
+    flex: 1,
+    minWidth: 0,
+    borderRadius: radius.card,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  title: { fontFamily: font.semibold, fontSize: 17, lineHeight: 23, color: colors.ink },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10 },
+  metaText: { fontFamily: font.regular, fontSize: 12.5, lineHeight: 17, color: colors.muted },
+  cta: {
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  ctaLabel: { fontFamily: font.semibold, fontSize: 14, color: colors.white },
+});
 
 // ---------------------------------------------------------------------------
 // Fundraiser card
@@ -137,31 +191,109 @@ export function EventCard({ event }: { event: EventItem }) {
 export function FundraiserCard({ item }: { item: Fundraiser }) {
   const router = useRouter();
   const pct = Math.min(1, item.collected / item.target);
+  const official = item.official;
   return (
-    <Card onPress={() => router.push(`/fundraiser/${item.id}`)} style={{ marginBottom: spacing.lg }}>
-      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
-        {item.official ? <Badge kind="official" label="Official fundraiser" /> : <Badge kind="neutral" label="Community" />}
-        {item.organizerVerified && <Badge kind="verified" />}
-      </View>
-      <Text style={[type.subheading, { marginBottom: 4 }]} numberOfLines={2}>{item.title}</Text>
-      <Text style={[type.small, { marginBottom: spacing.md }]}>
-        {item.organizer} · {item.city}
-      </Text>
-      <ProgressBar value={pct} />
-      <View style={[styles.metaRow, { marginTop: 10 }]}>
-        <Text style={{ fontFamily: font.bold, fontSize: 15, color: colors.ink }}>
-          {item.currency}{item.collected.toLocaleString()}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={item.title}
+      onPress={() => router.push(`/fundraiser/${item.id}`)}
+      style={({ pressed }) => [frStyles.card, pressed && { opacity: 0.96 }]}
+    >
+      <View style={[frStyles.tag, { backgroundColor: official ? colors.tealSoft : colors.amberSoft }]}>
+        <Text style={[frStyles.tagLabel, { color: official ? colors.tealInk : colors.ochre }]}>
+          {official ? 'Official' : 'Community'}
         </Text>
-        <Text style={type.small}>of {item.currency}{item.target.toLocaleString()}</Text>
-        <View style={{ flex: 1 }} />
-        <Icon name="users" size={14} color={colors.faint} />
-        <Text style={type.small}>{item.contributors}</Text>
-        <Text style={[type.small, { color: colors.faint }]}>·</Text>
-        <Text style={type.small}>{item.daysLeft}d left</Text>
       </View>
-    </Card>
+      <Text style={frStyles.title} numberOfLines={2}>{item.title}</Text>
+      <Text style={frStyles.org} numberOfLines={1}>
+        {official ? 'Verified organizer' : 'Community fundraiser'} · {item.city}
+      </Text>
+      <View style={frStyles.track}>
+        <View style={[frStyles.fill, { width: `${Math.round(pct * 100)}%` }]} />
+      </View>
+      <View style={frStyles.footer}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={frStyles.raised} numberOfLines={1}>
+            {item.currency}{item.collected.toLocaleString()} raised
+          </Text>
+          <Text style={frStyles.sub} numberOfLines={1}>
+            {item.contributors} donors · {item.daysLeft} days left
+          </Text>
+        </View>
+        <Text style={frStyles.goal} numberOfLines={1}>
+          of {item.currency}{item.target.toLocaleString()}
+        </Text>
+      </View>
+    </Pressable>
   );
 }
+
+const frStyles = StyleSheet.create({
+  card: {
+    borderRadius: radius.card,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    marginBottom: 12,
+  },
+  tag: {
+    alignSelf: 'flex-start',
+    height: 22,
+    justifyContent: 'center',
+    paddingHorizontal: 11,
+    borderRadius: radius.chip,
+  },
+  tagLabel: { fontFamily: font.semibold, fontSize: 10, lineHeight: 13 },
+  title: {
+    fontFamily: font.semibold,
+    fontSize: 17,
+    lineHeight: 22,
+    color: colors.ink,
+    marginTop: 10,
+  },
+  org: {
+    fontFamily: font.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.muted,
+    marginTop: 4,
+  },
+  track: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.sand,
+    marginTop: 14,
+    overflow: 'hidden',
+  },
+  fill: { height: 8, borderRadius: 4, backgroundColor: colors.coral },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 10,
+    marginTop: 10,
+  },
+  raised: {
+    fontFamily: font.bold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.coralDeep,
+  },
+  sub: {
+    fontFamily: font.regular,
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: colors.muted,
+    marginTop: 2,
+  },
+  goal: {
+    fontFamily: font.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.muted,
+  },
+});
 
 // ---------------------------------------------------------------------------
 // Trip / traveler route card
@@ -169,37 +301,123 @@ export function FundraiserCard({ item }: { item: Fundraiser }) {
 
 export function TripCard({ trip }: { trip: Trip }) {
   const router = useRouter();
+  const isOffer = trip.kind === 'offer';
   return (
-    <Card onPress={() => router.push(`/trip/${trip.id}`)} style={{ marginBottom: spacing.lg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-        <Badge kind={trip.kind} label={trip.kind === 'offer' ? 'I OFFER TRANSPORT' : 'I NEED TRANSPORT'} />
-        {trip.free ? <Badge kind="free" /> : trip.price ? <Badge kind="neutral" label={trip.price} /> : null}
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-        <Text style={styles.routeCity}>{trip.from}</Text>
-        <View style={styles.routeLine}>
-          <View style={styles.routeDot} />
-          <View style={styles.routeDash} />
-          <Icon name="plane" size={15} color={colors.blue} />
-          <View style={styles.routeDash} />
-          <View style={[styles.routeDot, { backgroundColor: colors.coral }]} />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${trip.from} to ${trip.to}`}
+      onPress={() => router.push(`/trip/${trip.id}`)}
+      style={({ pressed }) => [tripStyles.card, pressed && { opacity: 0.96 }]}
+    >
+      <View style={tripStyles.head}>
+        <Avatar initial={trip.traveler.initial} color={trip.traveler.color} size={40} verified={trip.traveler.verified} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={tripStyles.name} numberOfLines={1}>{trip.traveler.name}</Text>
+          <Text style={tripStyles.date} numberOfLines={1}>{trip.date}</Text>
         </View>
-        <Text style={styles.routeCity}>{trip.to}</Text>
+        <View style={[tripStyles.kind, { backgroundColor: isOffer ? colors.amberSoft : colors.blueSoft }]}>
+          <Text style={[tripStyles.kindLabel, { color: isOffer ? colors.ochre : colors.blueInk }]}>
+            {isOffer ? 'Traveler' : 'Request'}
+          </Text>
+        </View>
       </View>
-      <View style={styles.metaRow}>
-        <Avatar initial={trip.traveler.initial} color={trip.traveler.color} size={26} verified={trip.traveler.verified} />
-        <Text style={[type.smallMedium, { flexShrink: 1 }]} numberOfLines={1}>{trip.traveler.name}</Text>
-        <View style={{ flex: 1 }} />
-        <Icon name="calendar" size={13} color={colors.faint} />
-        <Text style={type.small}>{trip.date}</Text>
+
+      <View style={tripStyles.route}>
+        <Text style={tripStyles.city} numberOfLines={1}>{trip.from}</Text>
+        <View style={tripStyles.line}>
+          <View style={tripStyles.dot} />
+          <View style={tripStyles.dash} />
+          <Icon name="navigation" size={16} color={colors.coral} />
+          <View style={tripStyles.dash} />
+          <View style={[tripStyles.dot, { backgroundColor: colors.coral }]} />
+        </View>
+        <Text style={[tripStyles.city, { textAlign: 'right' }]} numberOfLines={1}>{trip.to}</Text>
       </View>
-      <View style={[styles.metaRow, { marginTop: 8 }]}>
-        <Icon name="gift" size={13} color={colors.faint} />
-        <Text style={[type.small, { flex: 1 }]} numberOfLines={1}>{trip.capacity} · {trip.items.slice(0, 3).join(', ')}</Text>
-      </View>
-    </Card>
+
+      <Text style={tripStyles.desc}>
+        {trip.capacity}{trip.free ? ' · Free' : trip.price ? ` · ${trip.price}` : ''}
+      </Text>
+    </Pressable>
   );
 }
+
+const tripStyles = StyleSheet.create({
+  card: {
+    // minHeight (not a fixed height) so the description line is never clipped
+    // vertically if it needs a second row; 120 matches the frame at 390.
+    minHeight: 120,
+    borderRadius: radius.card,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    marginBottom: 12,
+  },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  name: {
+    fontFamily: font.semibold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.ink,
+  },
+  date: {
+    fontFamily: font.regular,
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: colors.muted,
+  },
+  kind: {
+    height: 22,
+    justifyContent: 'center',
+    paddingHorizontal: 11,
+    borderRadius: radius.chip,
+  },
+  kindLabel: {
+    fontFamily: font.semibold,
+    fontSize: 10,
+    lineHeight: 13,
+  },
+  route: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 12,
+  },
+  city: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: font.semibold,
+    fontSize: 14,
+    lineHeight: 18,
+    color: colors.ink,
+  },
+  line: {
+    flex: 1.4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.tealInk },
+  dash: { flex: 1, height: 1.4, backgroundColor: colors.lineStrong, borderRadius: 1 },
+  desc: {
+    // Uses the full row width and wraps rather than clipping. No maxWidth,
+    // no overflow — typography/colour/spacing unchanged from the frame.
+    flexShrink: 1,
+    minWidth: 0,
+    flexWrap: 'wrap',
+    fontFamily: font.regular,
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: colors.muted,
+    marginTop: 10,
+  },
+});
 
 // ---------------------------------------------------------------------------
 // Product card (2-col grid)
@@ -302,14 +520,30 @@ const styles = StyleSheet.create({
     backgroundColor: colors.lineStrong,
     marginTop: 6,
   },
+  eventTitle: {
+    fontFamily: font.semibold,
+    fontSize: 20,
+    lineHeight: 26,
+    color: colors.ink,
+    marginBottom: 8,
+  },
+  eventMeta: {
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.muted,
+  },
   participateBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    justifyContent: 'center',
+    gap: 6,
     backgroundColor: colors.teal,
-    paddingVertical: 8,
+    minHeight: 46,
     paddingHorizontal: 13,
     borderRadius: radius.pill,
+    marginTop: 12,
+    width: '100%',
   },
   routeCity: {
     fontFamily: font.serif,

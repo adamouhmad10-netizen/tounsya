@@ -1,289 +1,130 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  Image,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import React from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
 import { TounsyaMark } from '../src/components/TounsyaLogo';
+import { WorldMap, MAP_ASPECT } from '../src/components/WorldMap';
 import { Button } from '../src/components/ui';
-import { useApp } from '../src/state/AppState';
-import { colors, font, layout, spacing } from '../src/theme/tokens';
+import { colors, font, spacing } from '../src/theme/tokens';
+import { useResponsive } from '../src/theme/responsive';
 
-// ---------------------------------------------------------------------------
-// The supplied world map (assets/world-map.png, original kept in project root).
-// Background is pure white and Tunisia's red is #C90F10 — both matched exactly.
-// ---------------------------------------------------------------------------
-const MAP_BG = '#FFFFFF';
-const ROUTE_RED = '#C90F10';
-const MAP_IMG = require('../assets/world-map.png');
-/** Intrinsic dimensions of the map image — the SVG overlay shares this viewBox. */
-const MAP_W = 2000;
-const MAP_H = 1250;
-/** Center of the red Tunisia silhouette, measured from the image pixels. */
-const TUNIS = { x: 973, y: 632 };
-
-/** Destinations in map-image coordinates. Every route starts in Tunisia. */
-const DESTS = [
-  { x: 915, y: 552 },   // France
-  { x: 1006, y: 578 },  // Italy
-  { x: 963, y: 494 },   // Germany
-  { x: 921, y: 488 },   // Belgium
-  { x: 540, y: 350 },   // Canada
-  { x: 495, y: 560 },   // United States
-  { x: 1180, y: 700 },  // Gulf region
-  { x: 1660, y: 1030 }, // Australia
-];
-
-interface RouteGeo {
-  d: string;
-  length: number;
-  samples: { x: number; y: number }[];
-}
-
-function buildRoute(dest: { x: number; y: number }): RouteGeo {
-  const dx = dest.x - TUNIS.x;
-  const dy = dest.y - TUNIS.y;
-  const dist = Math.hypot(dx, dy) || 1;
-  let nx = -dy / dist;
-  let ny = dx / dist;
-  if (ny > 0) {
-    nx = -nx;
-    ny = -ny;
-  }
-  const k = Math.min(dist * 0.28, 170);
-  const cx = (TUNIS.x + dest.x) / 2 + nx * k;
-  const cy = (TUNIS.y + dest.y) / 2 + ny * k;
-  const samples: { x: number; y: number }[] = [];
-  let length = 0;
-  for (let i = 0; i <= 24; i++) {
-    const t = i / 24;
-    const mt = 1 - t;
-    const x = mt * mt * TUNIS.x + 2 * mt * t * cx + t * t * dest.x;
-    const y = mt * mt * TUNIS.y + 2 * mt * t * cy + t * t * dest.y;
-    if (i > 0) {
-      const p = samples[i - 1];
-      length += Math.hypot(x - p.x, y - p.y);
-    }
-    samples.push({ x, y });
-  }
-  return { d: `M${TUNIS.x} ${TUNIS.y} Q${cx} ${cy} ${dest.x} ${dest.y}`, length, samples };
-}
-
-const ROUTES = DESTS.map(buildRoute);
-
-/** Sequential stagger: each route draws in its own window of the 4 s timeline. */
-function routeT(globalP: number, index: number) {
-  const start = index * 0.095;
-  const dur = 0.32;
-  return Math.max(0, Math.min(1, (globalP - start) / dur));
-}
-
-function RouteOverlay({ progress }: { progress: number }) {
-  return (
-    <Svg
-      style={StyleSheet.absoluteFill}
-      width="100%"
-      height="100%"
-      viewBox={`0 0 ${MAP_W} ${MAP_H}`}
-      preserveAspectRatio="xMidYMid meet"
-      pointerEvents="none"
-    >
-      {ROUTES.map((r, i) => {
-        const t = routeT(progress, i);
-        if (t <= 0) return null;
-        const settled = progress >= 1;
-        const dot = r.samples[Math.min(24, Math.floor(t * 24))];
-        const end = r.samples[24];
-        return (
-          <React.Fragment key={i}>
-            <Path
-              d={r.d}
-              fill="none"
-              stroke={ROUTE_RED}
-              strokeWidth={7}
-              strokeLinecap="round"
-              strokeDasharray={`${r.length}`}
-              strokeDashoffset={r.length * (1 - t)}
-              opacity={settled ? 0.5 : 0.85}
-            />
-            {t < 0.99 ? (
-              <Circle cx={dot.x} cy={dot.y} r={13} fill={ROUTE_RED} />
-            ) : (
-              <Circle cx={end.x} cy={end.y} r={14} fill={ROUTE_RED} opacity={settled ? 0.75 : 1} />
-            )}
-          </React.Fragment>
-        );
-      })}
-    </Svg>
-  );
-}
+/**
+ * Welcome — built to the approved Figma frame `02-welcome` (390x844):
+ * navy ground, cream logo tile at 88x88, "Ahla bik!" in the display serif,
+ * the world map, a two-line tagline, a coral primary CTA and a text link.
+ *
+ * The reference metrics below are read straight off the frame; on other
+ * devices the same composition is preserved and only the slack between blocks
+ * flexes.
+ */
+const REF = {
+  gutter: 20,
+  tile: 88,
+  tileRadius: 21,
+  /** Frame band tops/gaps, in 390x844 space. */
+  topToTile: 150,
+  tileToTitle: 47,
+  titleToMap: 45, // flexes
+  mapWidth: 350,
+  mapToTagline: 36,
+  taglineToButton: 67, // flexes
+  buttonToLink: 30,
+  bottom: 86,
+};
 
 export default function Welcome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { language, setLanguage, t } = useApp();
-  const { width: winW } = useWindowDimensions();
-  const frameW = Math.min(winW, layout.maxWidth);
-  const mapW = Math.round(frameW * 0.9); // ~85–92% of available width
-  const mapH = Math.round((mapW * MAP_H) / MAP_W);
+  const { frameW, v, hero } = useResponsive();
 
-  const routesVal = useRef(new Animated.Value(0)).current;
-  const [progress, setProgress] = useState(0);
-  const rafRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const id = routesVal.addListener(({ value }) => {
-      if (rafRef.current == null) {
-        rafRef.current = requestAnimationFrame(() => {
-          rafRef.current = null;
-          setProgress(value);
-        });
-      }
-    });
-    return () => {
-      routesVal.removeListener(id);
-      if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
-    };
-  }, [routesVal]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const reduceCheck =
-      Platform.OS === 'web'
-        ? Promise.resolve(
-            typeof window !== 'undefined' &&
-              !!window.matchMedia &&
-              window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-          )
-        : AccessibilityInfo.isReduceMotionEnabled?.() ?? Promise.resolve(false);
-    reduceCheck.then((reduced) => {
-      if (cancelled) return;
-      if (reduced) {
-        routesVal.setValue(1);
-        setProgress(1);
-        return;
-      }
-      // Plays once (~4 s), no loop; routes stay visible in a subtle static state.
-      Animated.timing(routesVal, {
-        toValue: 1,
-        duration: 4000,
-        delay: 350,
-        easing: Easing.inOut(Easing.quad),
-        useNativeDriver: false,
-      }).start();
-    });
-    // Safety net: whatever happens to the frame loop, settle into the final
-    // static state right after the 4 s timeline (idempotent).
-    const settle = setTimeout(() => setProgress((p) => (p < 1 ? 1 : p)), 4800);
-    return () => {
-      cancelled = true;
-      clearTimeout(settle);
-    };
-  }, [routesVal]);
+  const gutter = Math.round((frameW * REF.gutter) / 390);
+  // The map keeps its share of the frame width, and shrinks proportionally on
+  // short devices so the stack still fits without touching type or controls.
+  const mapW = Math.round(hero(frameW * (REF.mapWidth / 390)));
+  const tile = hero(REF.tile);
 
   return (
-    <View style={{ flex: 1, backgroundColor: MAP_BG }}>
+    <View style={styles.screen}>
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,
-          paddingTop: insets.top + 24,
-          paddingBottom: insets.bottom + 22,
-          paddingHorizontal: spacing.xl,
+          paddingTop: Math.max(insets.top, v(REF.topToTile)),
+          paddingBottom: insets.bottom + v(REF.bottom),
+          paddingHorizontal: gutter,
+          alignItems: 'center',
         }}
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        {/* Small static logo — not animated */}
-        <View style={{ alignItems: 'center' }}>
-          <TounsyaMark size={68} />
-          <Text style={styles.wordmark}>Tounsya</Text>
+        <View style={[styles.tile, { width: tile, height: tile, borderRadius: Math.round((REF.tileRadius / REF.tile) * tile) }]}>
+          <TounsyaMark size={tile * 0.62} />
         </View>
 
-        <View style={{ flex: 1 }} />
+        <Text style={[styles.title, { marginTop: v(REF.tileToTitle) }]}>Ahla bik!</Text>
 
-        {/* Supplied world map with the route overlay, perfectly aligned */}
-        <View style={{ width: mapW, height: mapH, alignSelf: 'center' }}>
-          <Image
-            source={MAP_IMG}
-            style={{ width: mapW, height: mapH, resizeMode: 'contain' }}
-            accessibilityLabel="World map with Tunisia highlighted in red"
-          />
-          <RouteOverlay progress={progress} />
+        {/* The two spacers carry all the slack in the design's own 45:67 ratio.
+            Basis 0 means they collapse on a short device instead of forcing the
+            screen to scroll, and no element ever leaves its place in the stack. */}
+        <View style={{ flexGrow: REF.titleToMap, flexBasis: 0, minHeight: 8 }} />
+
+        <View style={{ width: mapW, aspectRatio: MAP_ASPECT }}>
+          <WorldMap width={mapW} />
         </View>
 
-        <Text style={styles.tagline}>Connecting Tunisians, wherever they are.</Text>
+        <Text style={[styles.tagline, { marginTop: v(REF.mapToTagline) }]}>
+          Offer a hand, or find one —{'\n'}Tunisians helping Tunisians, worldwide.
+        </Text>
 
-        <View style={{ flex: 1 }} />
+        <View style={{ flexGrow: REF.taglineToButton, flexBasis: 0, minHeight: 8 }} />
 
-        <Button label={t.getStarted} variant="dark" onPress={() => router.push('/onboarding')} />
         <Button
-          label={t.haveAccount}
-          variant="secondary"
-          onPress={() => router.push('/signin')}
-          style={{ marginTop: spacing.md }}
+          label="Get started"
+          variant="coral"
+          onPress={() => router.push('/onboarding')}
+          style={{ alignSelf: 'stretch' }}
         />
-        <View style={styles.langRow}>
-          {(['fr', 'en'] as const).map((l) => (
-            <Pressable
-              key={l}
-              onPress={() => setLanguage(l)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: language === l }}
-              hitSlop={8}
-            >
-              <Text style={[styles.lang, language === l && styles.langActive]}>
-                {l === 'fr' ? 'Français' : 'English'}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/signin')}
+          hitSlop={10}
+          style={{ marginTop: v(REF.buttonToLink) }}
+        >
+          <Text style={styles.link}>I already have an account</Text>
+        </Pressable>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wordmark: {
-    fontFamily: font.serif,
-    fontSize: 27,
-    color: colors.ink,
-    marginTop: spacing.sm,
-    letterSpacing: 0.4,
+  screen: {
+    flex: 1,
+    backgroundColor: colors.navyDeep,
+  },
+  tile: {
+    backgroundColor: colors.cream,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: {
+    fontFamily: font.serifBold,
+    fontSize: 34,
+    lineHeight: 40,
+    color: colors.cream,
+    textAlign: 'center',
   },
   tagline: {
     fontFamily: font.regular,
     fontSize: 15,
-    lineHeight: 22,
-    color: colors.muted,
+    lineHeight: 23,
+    color: colors.onDarkMuted,
     textAlign: 'center',
-    marginTop: spacing.lg,
   },
-  langRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: spacing.xl,
-    marginTop: spacing.lg,
-  },
-  lang: {
-    fontFamily: font.medium,
-    fontSize: 13.5,
-    color: colors.faint,
-    paddingVertical: 6,
-  },
-  langActive: {
-    color: colors.navy,
+  link: {
     fontFamily: font.semibold,
-    textDecorationLine: 'underline',
+    fontSize: 15,
+    color: colors.cream,
+    textAlign: 'center',
   },
 });

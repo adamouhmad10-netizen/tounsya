@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { colors, font, layout, radius, shadow, spacing, type } from '../theme/tokens';
+import { useResponsive } from '../theme/responsive';
 import { Icon, type IconName } from './Icon';
 
 // ---------------------------------------------------------------------------
@@ -40,7 +41,8 @@ export function Screen({
   style?: StyleProp<ViewStyle>;
 }) {
   const insets = useSafeAreaInsets();
-  const pad = padded ? { paddingHorizontal: spacing.xl } : null;
+  const { gutter } = useResponsive();
+  const pad = padded ? { paddingHorizontal: gutter } : null;
   if (!scroll) {
     return (
       <View style={[{ flex: 1, backgroundColor: background, paddingTop: insets.top }, pad, style]}>
@@ -110,6 +112,7 @@ export function Button({
   iconRight,
   disabled,
   small,
+  fluid,
   style,
 }: {
   label: string;
@@ -119,6 +122,11 @@ export function Button({
   iconRight?: IconName;
   disabled?: boolean;
   small?: boolean;
+  /**
+   * For buttons that share a row with others: trades the generous pill padding
+   * for label space so the label is never truncated on a narrow phone.
+   */
+  fluid?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const height = small ? 44 : layout.buttonHeight;
@@ -139,13 +147,14 @@ export function Button({
   const p = palette[variant];
 
   const inner = (
-    <View style={[styles.buttonInner, { height }]}>
+    <View style={[styles.buttonInner, { height }, fluid && { paddingHorizontal: spacing.md }]}>
       {icon && <Icon name={icon} size={small ? 17 : 19} color={p.fg} />}
       <Text
         style={{
           fontFamily: font.semibold,
           fontSize: small ? 14 : 16,
           color: p.fg,
+          flexShrink: 1,
         }}
         numberOfLines={1}
       >
@@ -212,6 +221,8 @@ export function CircleButton({
           height: size,
           borderRadius: size / 2,
           backgroundColor: bg,
+          borderWidth: bg === colors.white ? 1 : 0,
+          borderColor: colors.border,
           alignItems: 'center',
           justifyContent: 'center',
           opacity: pressed ? 0.8 : 1,
@@ -236,8 +247,9 @@ export function Field({
   ...inputProps
 }: TextInputProps & { label?: string; optional?: boolean; style?: StyleProp<ViewStyle> }) {
   const [focused, setFocused] = useState(false);
+  const { v, compact } = useResponsive();
   return (
-    <View style={[{ marginBottom: spacing.lg }, style]}>
+    <View style={[{ marginBottom: v(spacing.lg) }, style]}>
       {label ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 7 }}>
           <Text style={type.overline}>{label}</Text>
@@ -252,7 +264,7 @@ export function Field({
         onBlur={() => setFocused(false)}
         style={[
           styles.input,
-          multiline && { height: 108, paddingTop: 14, textAlignVertical: 'top' },
+          multiline && { height: compact ? 88 : 108, paddingTop: 14, textAlignVertical: 'top' },
           focused && { borderColor: colors.teal },
         ]}
       />
@@ -686,7 +698,8 @@ const styles = StyleSheet.create({
     borderRadius: layout.touch / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    ...shadow.card,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   button: {
     borderRadius: radius.pill,
@@ -702,6 +715,11 @@ const styles = StyleSheet.create({
   },
   input: {
     height: 52,
+    // On web an <input> carries an intrinsic size-based min-width, which stops
+    // it shrinking inside a flex row and pushes it off narrow screens.
+    minWidth: 0,
+    width: '100%',
+    maxWidth: '100%',
     borderRadius: radius.md,
     borderWidth: 1.4,
     borderColor: colors.line,
@@ -715,12 +733,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 9,
-    paddingHorizontal: 15,
+    height: 40,
+    paddingHorizontal: 18,
     borderRadius: radius.pill,
     backgroundColor: colors.white,
-    borderWidth: 1.2,
-    borderColor: colors.line,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   badge: {
     flexDirection: 'row',

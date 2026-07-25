@@ -168,6 +168,43 @@ export interface Conversation {
   messages: Message[];
 }
 
+// ---------------------------------------------------------------------------
+// Community posts (Moments, Questions, Information, Recommendations, General)
+// Separate from OFFER / REQUEST service listings.
+// ---------------------------------------------------------------------------
+
+export type CommunityPostType = 'moment' | 'question' | 'info' | 'recommendation' | 'general';
+
+export interface CommunityComment {
+  id: string;
+  person: Person;
+  text: string;
+  timeAgo: string;
+  likes: number;
+  /** Written by the signed-in demo user */
+  mine?: boolean;
+  replies: CommunityComment[];
+}
+
+export interface CommunityPost {
+  id: string;
+  type: CommunityPostType;
+  person: Person;
+  location: string;
+  timeAgo: string;
+  text: string;
+  /** Optional media (prototype: illustration placeholder) */
+  illustration?: IllustrationName;
+  tint?: string;
+  mediaLabel?: string;
+  likes: number;
+  comments: CommunityComment[];
+  /** Question posts: id of the answer marked Best Answer by the author */
+  bestAnswerId?: string;
+  /** Written by the signed-in demo user */
+  mine?: boolean;
+}
+
 export interface Moment {
   id: string;
   person: Person;
@@ -176,4 +213,27 @@ export interface Moment {
   illustration: IllustrationName;
   tint: string;
   likes: number;
+}
+
+export interface Review {
+  id: string;
+  person: Person;
+  rating: number;
+  service: string;
+  city: string;
+  date: string;
+  text: string;
+  /** Optional target to open when the card is tapped. */
+  href?: string;
+}
+
+export interface AppNotification {
+  id: string;
+  icon: 'like' | 'answer' | 'best' | 'event' | 'join';
+  title: string;
+  preview: string;
+  time: string;
+  unread: boolean;
+  /** Route opened when the row is tapped. */
+  href: string;
 }

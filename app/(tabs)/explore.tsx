@@ -1,20 +1,48 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listings as baseListings, categoryMeta } from '../../src/data/mock';
 import { useApp } from '../../src/state/AppState';
 import { colors, font, radius, spacing, type } from '../../src/theme/tokens';
 import { Icon } from '../../src/components/Icon';
-import { ListingCard } from '../../src/components/cards';
+import { ListingRowCard } from '../../src/components/ListingRowCard';
 import {
-  BottomSheet, Button, Chip, ChipRow, CircleButton, EmptyState, LoadingList, Screen, Toggle,
+  BottomSheet, Button, Chip, EmptyState, LoadingList, Toggle,
 } from '../../src/components/ui';
+import { useResponsive } from '../../src/theme/responsive';
 import type { Kind } from '../../src/data/types';
 
 type Tab = 'all' | 'offer' | 'request';
 
+/**
+ * Explore — built to the approved Figma frame `01-explore 1.svg` (390x844):
+ * serif title with a filter button at x326/y44, a 350x50 r25 search field at
+ * y100, the location scope row with a "Change" link, then the results list of
+ * 350x96 cards on a 108 px pitch.
+ *
+ * The frame carries no inline kind tabs and no category chip row, so those
+ * controls live in the filter sheet the funnel button opens — the filtering
+ * itself is unchanged.
+ */
+const REF = {
+  frame: 390,
+  gutter: 20,
+  titleTop: 52,
+  titleToSearch: 9,
+  searchHeight: 50,
+  searchToScope: 16,
+  scopeToList: 73,
+  cardGap: 12,
+};
+
+const BORDER = colors.border;
+
 export default function Explore() {
   const { t, user, myPosts } = useApp();
+  const insets = useSafeAreaInsets();
+  const { frameW, v } = useResponsive();
+  const gutter = Math.round((frameW * REF.gutter) / REF.frame);
   const params = useLocalSearchParams<{ category?: string }>();
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
@@ -23,7 +51,7 @@ export default function Explore() {
   const [loading, setLoading] = useState(true);
 
   // Filters
-  const [radiusKm, setRadiusKm] = useState(50);
+  const [radiusKm, setRadiusKm] = useState(10);
   const [maxPrice, setMaxPrice] = useState(700);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [includeAnonymous, setIncludeAnonymous] = useState(true);
@@ -54,7 +82,7 @@ export default function Explore() {
   }, [all, tab, category, query, verifiedOnly, includeAnonymous]);
 
   const resetFilters = () => {
-    setRadiusKm(50);
+    setRadiusKm(10);
     setMaxPrice(700);
     setVerifiedOnly(false);
     setIncludeAnonymous(true);
@@ -62,23 +90,36 @@ export default function Explore() {
   };
 
   return (
-    <Screen padded={false} bottomSpace={20}>
-      <View style={styles.pad}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginBottom: spacing.lg }}>
-          <View style={{ flex: 1 }}>
-            <Text style={[type.overline, { color: colors.coral, marginBottom: 3 }]}>{t.discover.toUpperCase()}</Text>
-            <Text style={type.display}>{t.explore}</Text>
-          </View>
-          <CircleButton icon="sliders" label={t.filters} onPress={() => setFiltersOpen(true)} />
+    <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingTop: Math.max(insets.top, v(REF.titleTop)),
+          paddingHorizontal: gutter,
+          paddingBottom: 88 + insets.bottom + 24,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        <View style={styles.headerRow}>
+          <Text style={styles.title}>{t.explore}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.filters}
+            onPress={() => setFiltersOpen(true)}
+            style={styles.filterBtn}
+          >
+            <Icon name="filter" size={17} color={colors.ink} />
+          </Pressable>
         </View>
 
         {/* Search */}
-        <View style={styles.searchBox}>
-          <Icon name="search" size={18} color={colors.faint} />
+        <View style={[styles.searchBox, { marginTop: v(REF.titleToSearch) }]}>
+          <Icon name="search" size={16} color={colors.faint} />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder={t.search}
+            placeholder="Search offers, events, people…"
             placeholderTextColor={colors.faint}
             style={styles.searchInput}
             accessibilityLabel={t.search}
@@ -90,56 +131,33 @@ export default function Explore() {
           )}
         </View>
 
-        {/* Tabs */}
-        <View style={styles.tabsRow}>
-          {(['all', 'offer', 'request'] as Tab[]).map((k) => (
-            <Pressable
-              key={k}
-              onPress={() => setTab(k)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: tab === k }}
-              style={[styles.tabBtn, tab === k && styles.tabBtnActive]}
-            >
-              <Text style={[styles.tabLabel, tab === k && styles.tabLabelActive]}>
-                {k === 'all' ? t.all : k === 'offer' ? t.offers : t.requests}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-
-      {/* Category chips */}
-      <ChipRow style={{ paddingLeft: spacing.xl, marginBottom: spacing.lg, flexGrow: 0 }}>
-        <Chip label={t.all} selected={!category} onPress={() => setCategory(null)} />
-        {categoryMeta.map((c) => (
-          <Chip key={c.id} label={c.label} selected={category === c.id} onPress={() => setCategory(category === c.id ? null : c.id)} />
-        ))}
-      </ChipRow>
-
-      <View style={styles.pad}>
-        <View style={styles.countRow}>
-          <Text style={type.small}>
-            <Text style={{ fontFamily: font.semibold, color: colors.ink }}>{results.length}</Text> {t.resultsNear} {user.city}
+        {/* Location scope */}
+        <View style={[styles.scopeRow, { marginTop: v(REF.searchToScope) }]}>
+          <Icon name="mapPin" size={13} color={colors.coral} />
+          <Text style={styles.scopeText} numberOfLines={1}>
+            {user.city} · within {radiusKm} km
           </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Icon name="mapPin" size={13} color={colors.blue} />
-            <Text style={[type.smallMedium, { color: colors.blue }]}>{t.nearest}</Text>
-          </View>
+          <Pressable onPress={() => setFiltersOpen(true)} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.changeLink}>Change</Text>
+          </Pressable>
         </View>
 
-        {loading ? (
-          <LoadingList rows={3} />
-        ) : results.length === 0 ? (
-          <EmptyState
-            title="Nothing here yet"
-            body="Try widening your filters, or post a request — the community usually answers within hours."
-            actionLabel="Reset filters"
-            onAction={resetFilters}
-          />
-        ) : (
-          results.map((l) => <ListingCard key={l.id} listing={l} />)
-        )}
-      </View>
+        {/* Results */}
+        <View style={{ marginTop: v(REF.scopeToList), gap: REF.cardGap }}>
+          {loading ? (
+            <LoadingList rows={3} />
+          ) : results.length === 0 ? (
+            <EmptyState
+              title="Nothing here yet"
+              body="Try widening your filters, or post a request — the community usually answers within hours."
+              actionLabel="Reset filters"
+              onAction={resetFilters}
+            />
+          ) : (
+            results.map((l) => <ListingRowCard key={l.id} listing={l} />)
+          )}
+        </View>
+      </ScrollView>
 
       {/* Filters sheet */}
       <BottomSheet visible={filtersOpen} onClose={() => setFiltersOpen(false)}>
@@ -148,6 +166,19 @@ export default function Explore() {
           <Pressable onPress={resetFilters} accessibilityRole="button" hitSlop={8}>
             <Text style={[type.smallMedium, { color: colors.coral }]}>{t.reset}</Text>
           </Pressable>
+        </View>
+
+        <Text style={[type.overline, { marginBottom: spacing.sm }]}>Type</Text>
+        <View style={{ flexDirection: 'row', gap: 8, marginBottom: spacing.xl }}>
+          {(['all', 'offer', 'request'] as Tab[]).map((k) => (
+            <Chip
+              key={k}
+              label={k === 'all' ? t.all : k === 'offer' ? t.offers : t.requests}
+              small
+              selected={tab === k}
+              onPress={() => setTab(k)}
+            />
+          ))}
         </View>
 
         <Text style={[type.overline, { marginBottom: spacing.sm }]}>{t.category}</Text>
@@ -204,30 +235,71 @@ export default function Explore() {
           style={{ marginTop: spacing.xl }}
         />
       </BottomSheet>
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pad: { paddingHorizontal: spacing.xl },
+  headerRow: {
+    justifyContent: 'center',
+  },
+  title: {
+    paddingRight: 56,
+    fontFamily: font.serifBold,
+    fontSize: 30,
+    lineHeight: 38,
+    color: colors.ink,
+  },
+  filterBtn: {
+    position: 'absolute',
+    right: 0,
+    top: -8,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: BORDER,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    height: 50,
-    borderRadius: radius.pill,
+    gap: 10,
+    height: REF.searchHeight,
+    borderRadius: REF.searchHeight / 2,
     backgroundColor: colors.white,
-    borderWidth: 1.3,
-    borderColor: colors.line,
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: BORDER,
+    paddingHorizontal: 18,
   },
   searchInput: {
     flex: 1,
+    minWidth: 0,
     fontFamily: font.regular,
-    fontSize: 14.5,
+    fontSize: 13.5,
     color: colors.ink,
     height: '100%',
+  },
+  scopeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  scopeText: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: font.regular,
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: colors.muted,
+  },
+  changeLink: {
+    fontFamily: font.medium,
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: colors.blue,
   },
   tabsRow: {
     flexDirection: 'row',

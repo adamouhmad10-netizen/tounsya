@@ -1,123 +1,133 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listings, people } from '../src/data/mock';
 import { useApp } from '../src/state/AppState';
-import { colors, font, radius, spacing, type } from '../src/theme/tokens';
+import { colors, font, radius } from '../src/theme/tokens';
+import { useResponsive } from '../src/theme/responsive';
 import { Icon } from '../src/components/Icon';
-import { Badge, BottomSheet, Button, Card, Chip, EmptyState, HeaderBar, Screen } from '../src/components/ui';
-import type { Listing } from '../src/data/types';
+import { Chip, ChipRow, CircleButton, EmptyState } from '../src/components/ui';
+import { CommunityPostCard, CommentsSheet } from '../src/components/community';
+import { ListingRowCard } from '../src/components/ListingRowCard';
+import { BottomNavigation } from '../src/components/BottomNavigation';
+import type { CommunityPost, Listing } from '../src/data/types';
 
-type Status = 'Active' | 'Paused' | 'Completed';
+/**
+ * My Posts — rebuilt to the approved SVG `02-my-posts 1.svg` (390x844):
+ *
+ *   header   back circle + centred "My posts" at y51
+ *   tabs     All / Offers / Requests / Community at y103 (Community active,
+ *            coral) — a horizontally scrollable chip row
+ *   content  the user's own posts as cards (community posts reuse
+ *            CommunityPostCard, which already shows the Edit/Delete ⋯ menu for
+ *            owned posts); offers/requests reuse ListingRowCard
+ *   hint     a sand bar: "Tap ⋯ on a post to edit or delete it"
+ *   nav      the shared bottom navigation, Profile active
+ */
+const REF = { frame: 390, gutter: 20, headerTop: 51, headerToTabs: 7, tabsToList: 15 };
+
+type Tab = 'All' | 'Offers' | 'Requests' | 'Community';
+const TABS: Tab[] = ['All', 'Offers', 'Requests', 'Community'];
 
 export default function MyPosts() {
-  const { t, myPosts, removePost, user } = useApp();
-  const [statusFilter, setStatusFilter] = useState<Status | 'All'>('All');
-  const [toDelete, setToDelete] = useState<Listing | null>(null);
-  const [statuses, setStatuses] = useState<Record<string, Status>>({ l1: 'Active', l5: 'Paused' });
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { frameW, v } = useResponsive();
+  const { communityPosts } = useApp();
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  // Opened from "My offers & requests" → All; from "My community posts" → Community.
+  const initialTab: Tab = TABS.find((x) => x.toLowerCase() === (tabParam ?? '').toLowerCase()) ?? 'Community';
+  const [tab, setTab] = useState<Tab>(initialTab);
+  const [sheetPost, setSheetPost] = useState<CommunityPost | null>(null);
 
-  // Sample "existing" posts belonging to the demo account plus anything created in-session.
-  const samples = listings.filter((l) => l.user.id === people.amine.id);
-  const mine = [...myPosts, ...samples];
-  const shown = mine.filter((p) => statusFilter === 'All' || (statuses[p.id] ?? 'Active') === statusFilter);
+  const gutter = Math.round((frameW * REF.gutter) / REF.frame);
 
-  const cycleStatus = (id: string) => {
-    setStatuses((s) => {
-      const cur = s[id] ?? 'Active';
-      const next: Status = cur === 'Active' ? 'Paused' : cur === 'Paused' ? 'Completed' : 'Active';
-      return { ...s, [id]: next };
-    });
-  };
+  // The demo account's own content.
+  const myCommunity = communityPosts.filter((p) => p.mine);
+  const myListings = listings.filter((l) => l.user.id === people.amine.id);
+  const myOffers = myListings.filter((l) => l.kind === 'offer');
+  const myRequests = myListings.filter((l) => l.kind === 'request');
+
+  const showCommunity = tab === 'All' || tab === 'Community';
+  const showOffers = tab === 'All' || tab === 'Offers';
+  const showRequests = tab === 'All' || tab === 'Requests';
+  const empty =
+    (!showCommunity || myCommunity.length === 0) &&
+    (!showOffers || myOffers.length === 0) &&
+    (!showRequests || myRequests.length === 0);
 
   return (
-    <Screen>
-      <HeaderBar title={`${t.myOffers} & ${t.myRequests.toLowerCase()}`} />
-
-      <View style={{ flexDirection: 'row', gap: 8, marginBottom: spacing.xl, flexWrap: 'wrap' }}>
-        {(['All', 'Active', 'Paused', 'Completed'] as const).map((s) => (
-          <Chip key={s} label={s} selected={statusFilter === s} onPress={() => setStatusFilter(s)} />
-        ))}
+    <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      {/* Fixed header */}
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, v(REF.headerTop)), paddingHorizontal: gutter }]}>
+        <CircleButton icon="chevronLeft" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'))} />
+        <Text style={styles.headerTitle}>My posts</Text>
+        <View style={{ width: 44 }} />
       </View>
 
-      {shown.length === 0 ? (
-        <EmptyState
-          title="Nothing here"
-          body="Posts you publish appear here, where you can pause, edit or archive them."
-        />
-      ) : (
-        shown.map((p) => {
-          const status = statuses[p.id] ?? 'Active';
-          return (
-            <Card key={p.id} style={{ marginBottom: spacing.md }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <Badge kind={p.kind} />
-                <Pressable onPress={() => cycleStatus(p.id)} accessibilityRole="button">
-                  <View style={[styles.statusPill, status === 'Active' ? styles.statusActive : status === 'Paused' ? styles.statusPaused : styles.statusDone]}>
-                    <Text style={styles.statusText}>{status}</Text>
-                  </View>
-                </Pressable>
-                <View style={{ flex: 1 }} />
-                <Text style={type.caption}>{p.timeAgo === 'now' ? 'Just now' : `${p.timeAgo} ago`}</Text>
-              </View>
-              <Text style={type.subheading} numberOfLines={2}>{p.title}</Text>
-              <Text style={[type.small, { marginTop: 3 }]} numberOfLines={1}>{p.location}</Text>
-              <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md }}>
-                <Pressable accessibilityRole="button" style={styles.actionBtn}>
-                  <Icon name="edit" size={14} color={colors.blue} />
-                  <Text style={[type.smallMedium, { color: colors.blue }]}>Edit</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => cycleStatus(p.id)} style={styles.actionBtn}>
-                  <Icon name="refresh" size={14} color={colors.muted} />
-                  <Text style={type.smallMedium}>{status === 'Active' ? 'Pause' : 'Set status'}</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => setToDelete(p)} style={styles.actionBtn}>
-                  <Icon name="trash" size={14} color={colors.danger} />
-                  <Text style={[type.smallMedium, { color: colors.danger }]}>Delete</Text>
-                </Pressable>
-              </View>
-            </Card>
-          );
-        })
-      )}
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: 88 + insets.bottom + 24 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Filter tabs — horizontally scrollable */}
+        <ChipRow style={{ paddingLeft: gutter, marginTop: v(REF.headerToTabs), flexGrow: 0 }}>
+          {TABS.map((f) => (
+            <Chip key={f} label={f} selected={tab === f} onPress={() => setTab(f)} />
+          ))}
+        </ChipRow>
 
-      <BottomSheet visible={!!toDelete} onClose={() => setToDelete(null)} title="Delete this post?">
-        <Text style={[type.body, { color: colors.muted, marginBottom: spacing.xl }]}>
-          “{toDelete?.title}” will be removed for everyone. This can’t be undone.
-        </Text>
-        <Button
-          label="Yes, delete it"
-          variant="coral"
-          onPress={() => {
-            if (toDelete) removePost(toDelete.id);
-            setToDelete(null);
-          }}
-        />
-        <Button label={t.cancel} variant="ghost" onPress={() => setToDelete(null)} style={{ marginTop: spacing.xs }} />
-      </BottomSheet>
-    </Screen>
+        <View style={{ paddingHorizontal: gutter, marginTop: v(REF.tabsToList), gap: 12 }}>
+          {empty ? (
+            <EmptyState
+              icon="edit"
+              title="Nothing here yet"
+              body="Posts you publish show up here, where you can edit or delete them."
+            />
+          ) : (
+            <>
+              {showCommunity && myCommunity.map((p) => (
+                <CommunityPostCard key={p.id} post={p} preview onOpenComments={setSheetPost} />
+              ))}
+              {showOffers && myOffers.map((l: Listing) => <ListingRowCard key={l.id} listing={l} />)}
+              {showRequests && myRequests.map((l: Listing) => <ListingRowCard key={l.id} listing={l} />)}
+
+              {/* Hint bar */}
+              <View style={styles.hint}>
+                <Icon name="edit" size={15} color={colors.muted} />
+                <Text style={styles.hintText} numberOfLines={1}>Tap ··· on a post to edit or delete it</Text>
+              </View>
+            </>
+          )}
+        </View>
+      </ScrollView>
+
+      {/* Shared bottom navigation, Profile active. */}
+      <BottomNavigation activeTab="profile" />
+
+      {sheetPost && <CommentsSheet post={sheetPost} onClose={() => setSheetPost(null)} />}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  statusPill: {
-    borderRadius: radius.pill,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-  },
-  statusActive: { backgroundColor: colors.greenSoft },
-  statusPaused: { backgroundColor: colors.amberSoft },
-  statusDone: { backgroundColor: colors.sand },
-  statusText: {
-    fontFamily: font.semibold,
-    fontSize: 11,
-    color: colors.ink,
-  },
-  actionBtn: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: radius.pill,
-    backgroundColor: colors.cream,
+    justifyContent: 'space-between',
+    paddingBottom: 2,
   },
+  headerTitle: { fontFamily: font.semibold, fontSize: 16, lineHeight: 21, color: colors.ink },
+  hint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 48,
+    borderRadius: radius.card,
+    backgroundColor: colors.sand,
+    paddingHorizontal: 16,
+    marginTop: 4,
+  },
+  hintText: { flex: 1, minWidth: 0, fontFamily: font.regular, fontSize: 13.5, lineHeight: 18, color: colors.slate },
 });

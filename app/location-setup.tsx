@@ -1,27 +1,48 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
-import { HeaderBar, BottomSheet, Button } from '../src/components/ui';
-import { Icon } from '../src/components/Icon';
-import { cities } from '../src/data/mock';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { Button, CircleButton } from '../src/components/ui';
+import { CitySheet } from '../src/components/CitySheet';
 import { useApp } from '../src/state/AppState';
-import { colors, radius, spacing, type } from '../src/theme/tokens';
+import { colors, font, radius, spacing } from '../src/theme/tokens';
+import { useResponsive } from '../src/theme/responsive';
 
-function MapIllustration() {
+/**
+ * Location permission — built to the approved Figma frame `07-location`
+ * (390x844): a pale blue map card with a coral pin, the serif question, two
+ * lines of body copy, a teal primary CTA and a white secondary that opens the
+ * Choose-a-city sheet.
+ */
+const REF = {
+  gutter: 20,
+  headerTop: 51,
+  headerToMap: 42,
+  map: { width: 352, height: 222 },
+  mapToTitle: 45,
+  titleToBody: 11,
+  bodyToPrimary: 40,
+  primaryToSecondary: 11,
+};
+
+/** The stylised map card: pale ground, white roads, a soft coral pin halo. */
+function MapCard({ width, height }: { width: number; height: number }) {
   return (
-    <View style={styles.mapWrap}>
-      <Svg width={220} height={150} viewBox="0 0 220 150">
-        <Circle cx={110} cy={70} r={60} fill={colors.tealSoft} />
-        <Circle cx={110} cy={70} r={38} fill={colors.teal} opacity={0.25} />
-        <Path d="M110 40 C 96 40 88 51 88 62 C 88 76 110 96 110 96 C 110 96 132 76 132 62 C 132 51 124 40 110 40 Z" fill={colors.coral} />
-        <Circle cx={110} cy={61} r={8} fill={colors.cream} />
-        <Circle cx={48} cy={110} r={5} fill={colors.blue} />
-        <Circle cx={178} cy={44} r={5} fill={colors.amber} />
-        <Circle cx={168} cy={116} r={5} fill={colors.teal} />
-      </Svg>
-    </View>
+    <Svg width={width} height={height} viewBox="0 0 352 222">
+      <Rect width={352} height={222} rx={20} fill={colors.blueSoft} />
+      <Path d="M74 0 L36 222" stroke={colors.white} strokeWidth={7} fill="none" />
+      <Path d="M196 0 L182 222" stroke={colors.white} strokeWidth={7} fill="none" />
+      <Path d="M0 74 L352 62" stroke={colors.white} strokeWidth={7} fill="none" />
+      <Circle cx={176} cy={111} r={38} fill={colors.coral} opacity={0.22} />
+      <Path
+        d="M176 88 C 167 88 160 95 160 104 C 160 116 176 133 176 133 C 176 133 192 116 192 104 C 192 95 185 88 176 88 Z"
+        fill="none"
+        stroke={colors.coral}
+        strokeWidth={2.6}
+      />
+      <Circle cx={176} cy={103} r={5.5} fill="none" stroke={colors.coral} strokeWidth={2.6} />
+    </Svg>
   );
 }
 
@@ -29,7 +50,12 @@ export default function LocationSetup() {
   const router = useRouter();
   const { t, completeProfile } = useApp();
   const insets = useSafeAreaInsets();
+  const { frameW, v, hero } = useResponsive();
   const [cityOpen, setCityOpen] = useState(false);
+
+  const gutter = Math.round((frameW * REF.gutter) / 390);
+  const mapW = frameW - gutter * 2;
+  const mapH = Math.round(hero((mapW * REF.map.height) / REF.map.width));
 
   const proceed = (city?: string) => {
     if (city) completeProfile({ city });
@@ -37,53 +63,66 @@ export default function LocationSetup() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.cream, paddingTop: insets.top + 8, paddingHorizontal: spacing.xl }}>
-      <HeaderBar />
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        <MapIllustration />
-        <Text style={[type.display, { textAlign: 'center', marginBottom: spacing.sm }]}>{t.locationTitle}</Text>
-        <Text style={[type.body, { color: colors.muted, textAlign: 'center', marginBottom: spacing.xxxl, alignSelf: 'center', maxWidth: 300 }]}>
-          {t.locationBody}
-        </Text>
-        <Button label={t.useLocation} icon="mapPin" onPress={() => proceed('Paris')} />
-        <Button label={t.chooseCity} variant="secondary" onPress={() => setCityOpen(true)} style={{ marginTop: spacing.md }} />
-        <Text style={[type.caption, { textAlign: 'center', marginTop: spacing.xl, color: colors.faint, maxWidth: 300, alignSelf: 'center' }]}>
-          Your exact position is never shared — members only see your city and approximate distance.
-        </Text>
-      </View>
+    <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingTop: Math.max(insets.top, v(REF.headerTop)),
+          paddingBottom: insets.bottom + v(spacing.xxl),
+          paddingHorizontal: gutter,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={{ alignSelf: 'flex-start' }}>
+          <CircleButton icon="chevronLeft" label={t.back} onPress={() => router.back()} />
+        </View>
 
-      <BottomSheet visible={cityOpen} onClose={() => setCityOpen(false)} title="Choose your city">
-        {cities.map((c) => (
-          <Pressable
-            key={c}
-            accessibilityRole="button"
-            onPress={() => {
-              setCityOpen(false);
-              proceed(c);
-            }}
-            style={({ pressed }) => [styles.cityRow, pressed && { backgroundColor: colors.sand }]}
-          >
-            <Icon name="mapPin" size={16} color={colors.blue} />
-            <Text style={[type.bodyMedium, { flex: 1 }]}>{c}</Text>
-            <Icon name="chevronRight" size={16} color={colors.faint} />
-          </Pressable>
-        ))}
-      </BottomSheet>
+        <View style={{ marginTop: v(REF.headerToMap) }}>
+          <MapCard width={mapW} height={mapH} />
+        </View>
+
+        <Text style={[styles.title, { marginTop: v(REF.mapToTitle) }]}>Where are you right now?</Text>
+        <Text style={[styles.body, { marginTop: v(REF.titleToBody) }]}>
+          Tounsya shows offers, events and travelers near you first. You can change city anytime.
+        </Text>
+
+        <Button
+          label="Use my current location"
+          icon="mapPin"
+          onPress={() => proceed('Paris')}
+          style={{ marginTop: v(REF.bodyToPrimary) }}
+        />
+        <Button
+          label="Choose a city manually"
+          variant="secondary"
+          onPress={() => setCityOpen(true)}
+          style={{ marginTop: v(REF.primaryToSecondary) }}
+        />
+      </ScrollView>
+
+      <CitySheet
+        visible={cityOpen}
+        onClose={() => setCityOpen(false)}
+        onConfirm={(city) => {
+          setCityOpen(false);
+          proceed(city);
+        }}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  mapWrap: {
-    alignItems: 'center',
-    marginBottom: spacing.xxl,
+  title: {
+    fontFamily: font.serifBold,
+    fontSize: 26,
+    lineHeight: 32,
+    color: colors.ink,
   },
-  cityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: 13,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.md,
+  body: {
+    fontFamily: font.regular,
+    fontSize: 14.5,
+    lineHeight: 20,
+    color: colors.muted,
   },
 });

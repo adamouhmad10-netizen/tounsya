@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../src/state/AppState';
 import { colors, spacing, type } from '../../src/theme/tokens';
 import { PhotoPicker } from '../../src/components/createShared';
-import { Button, Chip, Field, HeaderBar } from '../../src/components/ui';
+import { Button, Chip, Field } from '../../src/components/ui';
+import { CreateHeader } from '../../src/components/createShared';
 
 const categories = ['Community', 'Culture', 'Food', 'Music', 'Sport'];
 
@@ -28,9 +29,7 @@ export default function CreateEvent() {
         contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: spacing.xl, paddingBottom: 60 }}
         keyboardShouldPersistTaps="handled"
       >
-        <HeaderBar />
-        <Text style={[type.overline, { color: colors.amber }]}>BRING PEOPLE TOGETHER</Text>
-        <Text style={[type.display, { marginTop: 4, marginBottom: spacing.xxl }]}>{t.createEvent}</Text>
+        <CreateHeader title="Create an event" fallback="/(tabs)/home" />
 
         <Field label="Event title" value={title} onChangeText={setTitle} placeholder="Tunisian community picnic — Tempelhof" />
 

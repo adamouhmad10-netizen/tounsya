@@ -7,8 +7,8 @@ import { people } from '../../src/data/mock';
 import type { CategoryId, IllustrationName } from '../../src/data/types';
 import { useApp } from '../../src/state/AppState';
 import { colors, spacing, type } from '../../src/theme/tokens';
-import { AnonymousBlock, ContactMethodRow, PhotoPicker } from '../../src/components/createShared';
-import { Badge, Button, Chip, Field, HeaderBar, Toggle } from '../../src/components/ui';
+import { AnonymousBlock, ContactMethodRow, CreateHeader, PhotoPicker, PricePills } from '../../src/components/createShared';
+import { Button, Chip, Field } from '../../src/components/ui';
 
 const catArt: Record<string, { ill: IllustrationName; tint: string }> = {
   housing: { ill: 'archDoor', tint: colors.tealSoft },
@@ -66,9 +66,8 @@ export default function CreateOffer() {
         contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: spacing.xl, paddingBottom: 60 }}
         keyboardShouldPersistTaps="handled"
       >
-        <HeaderBar right={<Badge kind="offer" />} />
-        <Text style={[type.overline, { color: colors.teal }]}>I PROPOSE A SERVICE</Text>
-        <Text style={[type.display, { marginTop: 4, marginBottom: spacing.xxl }]}>New offer</Text>
+        <CreateHeader title="Create an offer" fallback="/(tabs)/home" />
+        <Text style={[type.display, { marginTop: 6, marginBottom: spacing.xl }]}>What can you offer?</Text>
 
         <Text style={[type.overline, { marginBottom: spacing.sm }]}>{t.category}</Text>
         <View style={styles.chipWrap}>
@@ -89,20 +88,9 @@ export default function CreateOffer() {
         <Text style={[type.overline, { marginBottom: spacing.sm }]}>Photos · up to 5</Text>
         <PhotoPicker count={photos} onAdd={() => setPhotos((p) => Math.min(4, p + 1))} />
 
-        <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-end' }}>
-          <Field
-            label="Price"
-            value={free ? '' : price}
-            onChangeText={setPrice}
-            placeholder="€ 480 / month"
-            keyboardType="numeric"
-            editable={!free}
-            style={{ flex: 1 }}
-          />
-          <View style={{ alignItems: 'center', marginBottom: spacing.lg }}>
-            <Text style={[type.overline, { marginBottom: 8 }]}>{t.free}</Text>
-            <Toggle value={free} onChange={setFree} />
-          </View>
+        <Text style={[type.overline, { marginBottom: spacing.sm }]}>Price</Text>
+        <View style={{ marginBottom: spacing.lg }}>
+          <PricePills free={free} onFree={setFree} price={price} onPrice={setPrice} />
         </View>
 
         <Field label="Location" value={location} onChangeText={setLocation} placeholder="Paris 11e — Bastille" />

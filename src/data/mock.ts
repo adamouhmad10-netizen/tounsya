@@ -1,5 +1,8 @@
 import { colors } from '../theme/tokens';
 import type {
+  AppNotification,
+  CommunityPost,
+  Review,
   Conversation,
   EventItem,
   Fundraiser,
@@ -60,6 +63,10 @@ export const people: Record<string, Person> = {
   aya: {
     id: 'aya', name: 'Aya M.', initial: 'A', color: colors.amber, verified: true,
     city: 'Tunis', rating: 4.8, memberSince: '2024', tagline: 'Ceramics from Nabeul, shipped with care',
+  },
+  amira: {
+    id: 'amira', name: 'Amira S.', initial: 'A', color: colors.tealDeep, verified: true,
+    city: 'Milan', rating: 4.9, memberSince: '2024', tagline: 'Keeps the Milan group informed',
   },
   anonymous: {
     id: 'anon', name: 'Anonymous member', initial: '·', color: colors.faint, verified: false,
@@ -193,11 +200,11 @@ export const listings: Listing[] = [
 export const events: EventItem[] = [
   {
     id: 'e1', title: 'Tunisian community picnic — Tempelhof',
-    day: '16', month: 'MAR', weekday: 'Sunday', time: '12:00 – 18:00',
-    venue: 'Tempelhofer Feld', city: 'Berlin', category: 'Community',
+    day: '16', month: 'MAR', weekday: 'Sunday', time: '12:00 – 17:00',
+    venue: 'Tempelhofer Feld', city: 'Berlin · main lawn', category: 'Community',
     organizer: people.karim, organizerNote: 'Organizer · 6 events hosted', going: 48, free: true,
     about:
-      'Our monthly get-together for the Tunisian community in Berlin. Couscous, homemade pastries, mint tea, music and football on the field. Newcomers especially welcome — the easiest way to meet people and feel at home. Bring a dish to share!',
+      'Bring something to share! Couscous, brik, mint tea — games for kids, darbouka circle at sunset. Free entry.',
     illustration: 'picnic', tint: colors.amberSoft,
   },
   {
@@ -237,9 +244,9 @@ export const fundraisers: Fundraiser[] = [
   {
     id: 'f1', title: 'Support a Tunisian family affected by flooding',
     official: true, organizer: 'Tounsya Solidarity', organizerVerified: true,
-    collected: 8420, target: 12000, currency: '€', contributors: 214, daysLeft: 12,
+    collected: 3620, target: 5000, currency: '€', contributors: 84, daysLeft: 12,
     story:
-      'Heavy floods in the Nabeul region left the Ben Ammar family without a roof and destroyed the small workshop that was their only income. Funds go directly to rebuilding the workshop and replacing essential equipment. Every contribution is documented and receipts are published weekly.',
+      'Heavy rains destroyed the family home near Nabeul. Funds go to rebuilding materials and school supplies for the three children. Every dinar counts.',
     city: 'Nabeul, Tunisia',
     supporters: [
       { name: 'Amine B.', amount: 50, timeAgo: '1h' },
@@ -401,6 +408,19 @@ export const matchProfiles: MatchProfile[] = [
 
 export const conversations: Conversation[] = [
   {
+    id: 'amine', person: people.amine, lastMessage: 'Perfect, see you soon ✈️',
+    time: '15:10', unread: 0, online: true,
+    context: {
+      label: 'Traveler · Airport pickup', title: 'Arrival at Paris CDG',
+      subtitle: '16:40 · Terminal 2E', tint: colors.tealSoft, illustration: 'archDoor',
+    },
+    messages: [
+      { id: 'am1', fromMe: false, text: 'Ahla! I land at 16:40. Can you meet me at arrivals?', time: '15:02' },
+      { id: 'am2', fromMe: true, text: 'Yes — I’ll be at Terminal 2E.', time: '15:08' },
+      { id: 'am3', fromMe: false, text: 'Perfect, see you soon ✈️', time: '15:10' },
+    ],
+  },
+  {
     id: 'c1', person: people.sarah, lastMessage: 'Tuesday works. Chokran, see you then!',
     time: '14:32', unread: 0, online: true,
     context: {
@@ -478,10 +498,122 @@ export const moments: Moment[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// Community posts (Moments · Questions · Information · Recommendations)
+// ---------------------------------------------------------------------------
+
+export const communitySeed: CommunityPost[] = [
+  {
+    id: 'cp1', type: 'moment', person: people.leila, location: 'Lyon, France', timeAgo: '2h',
+    text: 'Brought back real Tunisian olive oil this weekend. It feels like a little piece of home.',
+    illustration: 'oliveBranch', tint: colors.cream, mediaLabel: 'Photo', likes: 34,
+    comments: [
+      {
+        id: 'cp1c1', person: people.fatma, timeAgo: '1h', likes: 6,
+        text: 'Nothing beats the real thing! Which region is it from?',
+        replies: [
+          {
+            id: 'cp1c1r1', person: people.leila, timeAgo: '55m', likes: 3,
+            text: 'Straight from Sfax — my uncle presses it himself every November.', replies: [],
+          },
+        ],
+      },
+      {
+        id: 'cp1c2', person: people.karim, timeAgo: '40m', likes: 2,
+        text: 'You just made the whole feed hungry. Enjoy it!', replies: [],
+      },
+    ],
+  },
+  {
+    id: 'cp2', type: 'question', person: people.mehdi, location: 'Paris, France', timeAgo: '5h',
+    text: 'Does anyone know a trusted lawyer who can help with a French work permit renewal?',
+    likes: 12,
+    bestAnswerId: 'cp2a1',
+    comments: [
+      {
+        id: 'cp2a1', person: people.sarah, timeAgo: '4h', likes: 18,
+        text: 'Maître Bouazizi near République helped me renew mine last spring — spoke Arabic and French, very clear about the fees, and the whole file took three weeks. I can share her contact in private.',
+        replies: [
+          {
+            id: 'cp2a1r1', person: people.mehdi, timeAgo: '3h', likes: 4,
+            text: 'That would be amazing, thank you Sarah — sending you a message now.', replies: [],
+          },
+        ],
+      },
+      {
+        id: 'cp2a2', person: people.rim, timeAgo: '2h', likes: 7,
+        text: 'Also check the consulate’s list of recommended lawyers — they update it every year and it saved a friend of mine from a bad experience.',
+        replies: [],
+      },
+    ],
+  },
+  {
+    id: 'cp3', type: 'info', person: people.amira, location: 'Milan, Italy', timeAgo: '8h',
+    text: 'The Tunisian consulate will provide a mobile administrative service in Milan this Saturday. Passports, registrations and procurations — Piazza Duomo side entrance, 9:00 to 16:00. Bring your ID and one photo.',
+    likes: 58,
+    comments: [
+      {
+        id: 'cp3c1', person: people.nour, timeAgo: '6h', likes: 9,
+        text: 'Perfect timing, my passport expires next month. Grazie Amira!', replies: [],
+      },
+    ],
+  },
+  {
+    id: 'cp4', type: 'recommendation', person: people.yassine, location: 'Berlin, Germany', timeAgo: '1d',
+    text: 'I recommend this Tunisian bakery near Neukölln. Their mlawi tastes just like home — and the owner slips you an extra harissa pot if you greet him in Tunisian.',
+    illustration: 'couscous', tint: colors.amberSoft, mediaLabel: 'Photo', likes: 41,
+    comments: [
+      {
+        id: 'cp4c1', person: people.slim, timeAgo: '20h', likes: 5,
+        text: 'Went there after your last post — the brik on Fridays is also excellent.', replies: [],
+      },
+      {
+        id: 'cp4c2', person: people.karim, timeAgo: '18h', likes: 3,
+        text: 'Adding it to the picnic supply list for Sunday!', replies: [],
+      },
+    ],
+  },
+  {
+    id: 'cpMine', type: 'question', person: people.amine, location: 'Paris, France', timeAgo: '4h',
+    text: 'Does anyone know a trusted lawyer who can help with a French work permit renewal?',
+    likes: 12,
+    mine: true,
+    bestAnswerId: 'cpMineA1',
+    comments: [
+      {
+        id: 'cpMineA1', person: people.sarah, timeAgo: '3h', likes: 9,
+        text: 'Maître Ben Romdhane near République helped me twice with permit renewals — serious and fair prices.',
+        replies: [],
+      },
+      {
+        id: 'cpMineA2', person: people.rim, timeAgo: '2h', likes: 4,
+        text: 'The prefecture also runs free legal help desks on Thursdays.', replies: [],
+      },
+    ],
+  },
+];
+
+// ---------------------------------------------------------------------------
 // Cities & categories metadata
 // ---------------------------------------------------------------------------
 
-export const cities = ['Paris', 'Lyon', 'Milan', 'Berlin', 'Brussels', 'Hamburg', 'Montreal', 'Tunis'];
+export interface City {
+  name: string;
+  country: string;
+}
+
+/** Ordered as in the approved Choose-a-city frame, then the wider list. */
+export const cities: City[] = [
+  { name: 'Lyon', country: 'France' },
+  { name: 'Marseille', country: 'France' },
+  { name: 'Milan', country: 'Italy' },
+  { name: 'Rome', country: 'Italy' },
+  { name: 'Paris', country: 'France' },
+  { name: 'Berlin', country: 'Germany' },
+  { name: 'Hamburg', country: 'Germany' },
+  { name: 'Brussels', country: 'Belgium' },
+  { name: 'Montreal', country: 'Canada' },
+  { name: 'Tunis', country: 'Tunisia' },
+];
 
 export const categoryMeta: { id: string; label: string; labelFr: string }[] = [
   { id: 'housing', label: 'Housing', labelFr: 'Logement' },
@@ -508,5 +640,95 @@ export const aiSuggestions: { q: string; a: string; route?: string; routeLabel?:
     q: 'What’s happening in Berlin this month?',
     a: 'The big one is the Tunisian community picnic at Tempelhofer Feld on Sunday 16 March — free entry, 48 people going, newcomers welcome. There’s also a malouf concert in Paris if you’re traveling.',
     route: '/events', routeLabel: 'See Events',
+  },
+];
+
+// ---------------------------------------------------------------------------
+// Reviews (Profile → Reviews). "Received" are about the current user;
+// "Given" are reviews the current user wrote about others.
+// ---------------------------------------------------------------------------
+
+export const reviewsReceived: Review[] = [
+  {
+    id: 'rv1', person: people.sarah, rating: 5, service: 'Housing guest', city: 'Paris',
+    date: '2 days ago', href: '/seller/sarah',
+    text: 'Amina was welcoming, responsive and made everything easy.',
+  },
+  {
+    id: 'rv2', person: people.karim, rating: 5, service: 'Traveler service', city: 'Berlin',
+    date: '1 week ago', href: '/seller/karim',
+    text: 'Very reliable and kind. The parcel arrived safely in Tunis.',
+  },
+  {
+    id: 'rv3', person: people.leila, rating: 4, service: 'Community support', city: 'Lyon',
+    date: '3 weeks ago', href: '/seller/leila',
+    text: 'Helpful advice and quick communication. Recommended.',
+  },
+  {
+    id: 'rv4', person: people.nour, rating: 5, service: 'Housing host', city: 'Marseille',
+    date: '1 month ago', href: '/seller/nour',
+    text: 'Respectful, punctual and left the apartment perfectly clean.',
+  },
+  {
+    id: 'rv5', person: people.mehdi, rating: 5, service: 'Advice & mentorship', city: 'Paris',
+    date: '1 month ago', href: '/seller/mehdi',
+    text: 'Shared a trusted lawyer contact and followed up to check it worked out.',
+  },
+  {
+    id: 'rv6', person: people.fatma, rating: 4, service: 'Tunisian products', city: 'Hamburg',
+    date: '2 months ago', href: '/seller/fatma',
+    text: 'Fresh couscous exactly as described, and a friendly handover.',
+  },
+];
+
+export const reviewsGiven: Review[] = [
+  {
+    id: 'gv1', person: people.yassine, rating: 5, service: 'Ride to Lyon', city: 'Lyon',
+    date: '5 days ago', href: '/seller/yassine',
+    text: 'Smooth trip and great company — thank you for the lift, brother.',
+  },
+  {
+    id: 'gv2', person: people.rim, rating: 5, service: 'Colocation', city: 'Milan',
+    date: '2 weeks ago', href: '/seller/rim',
+    text: 'Clean room, honest listing and a warm welcome to Milan.',
+  },
+  {
+    id: 'gv3', person: people.amira, rating: 4, service: 'Job referral', city: 'Milan',
+    date: '1 month ago', href: '/seller/amira',
+    text: 'Pointed me to a real opening and helped with the CV. Appreciated.',
+  },
+];
+
+export const reviewSummary = { average: 4.8, total: reviewsReceived.length + reviewsGiven.length };
+
+// ---------------------------------------------------------------------------
+// Notifications (Home bell → Notifications → related content)
+// ---------------------------------------------------------------------------
+
+export const notifications: AppNotification[] = [
+  {
+    id: 'n1', icon: 'like', title: 'Nour H. liked your moment',
+    preview: '“Real Tunisian olive oil…”', time: '12m', unread: true,
+    href: '/community/cp1',
+  },
+  {
+    id: 'n2', icon: 'answer', title: 'Sarah M. answered your question',
+    preview: 'Tap to read the answer', time: '1h', unread: true,
+    href: '/community/cp2',
+  },
+  {
+    id: 'n3', icon: 'best', title: 'Your answer was marked Best Answer',
+    preview: 'Mehdi K.’s question about permits', time: '2h', unread: false,
+    href: '/community/cp2',
+  },
+  {
+    id: 'n4', icon: 'event', title: 'Picnic — Tempelhof is tomorrow',
+    preview: '48 going · bring mint tea!', time: '5h', unread: false,
+    href: '/event/e1',
+  },
+  {
+    id: 'n5', icon: 'join', title: '3 new Tunisians joined near Paris',
+    preview: 'Say ahla 👋', time: '1d', unread: false,
+    href: '/(tabs)/explore',
   },
 ];

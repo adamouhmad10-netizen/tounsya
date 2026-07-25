@@ -40,3 +40,16 @@ yarn-error.*
 /ios
 /android
 .expo-server.log
+
+# Local visual-QA artefacts (screenshots, overlays, diffs) — never shipped.
+visual-qa/
+
+# Stray reference images kept on disk but out of the repo.
+2d57d4c1-49c0-49b8-8f0a-6c6e41e2fe8d.jpeg
+6a3aad2c19b79.webp
+6a3eb4f31bdae.webp
+6a462b6d72e26.webp
+6a581f4395f94.webp
+d05130bd-3deb-4478-a020-edf9a9cab220.jpeg
+fc4df206-f647-4676-8ef4-50b48a17a5b1.jpeg
+worldwide-connection-gray-background-illustration-vector (1) copy.png

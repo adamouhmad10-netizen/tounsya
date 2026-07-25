@@ -1,126 +1,69 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { trips } from '../../src/data/mock';
-import { colors, font, radius, spacing, type } from '../../src/theme/tokens';
-import { Icon } from '../../src/components/Icon';
+import { colors } from '../../src/theme/tokens';
+import { useResponsive } from '../../src/theme/responsive';
 import { TripCard } from '../../src/components/cards';
-import { Chip, ChipRow, HeaderBar, Screen } from '../../src/components/ui';
-import { useT } from '../../src/state/AppState';
+import { Chip, ChipRow } from '../../src/components/ui';
+import { PageHeader, PAGE_HEADER_REF } from '../../src/components/PageHeader';
 
 const routeFilters = ['All routes', 'To Tunis', 'From Tunis', 'This month'];
 
+/**
+ * Travelers — built to the approved frame `01-travelers 1.svg` (390x844):
+ * shared page header, a filter chip row at y189, then trip cards at y245 on a
+ * 132 px pitch. The frame carries no "I need / I offer" action buttons and no
+ * mode tabs — the "+" affordance is the header's action circle.
+ */
+const REF = {
+  frame: 390,
+  gutter: 20,
+  headerToChips: 21,
+  chipsToList: 16,
+};
+
 export default function Travelers() {
   const router = useRouter();
-  const t = useT();
-  const [mode, setMode] = useState<'all' | 'offer' | 'request'>('all');
+  const insets = useSafeAreaInsets();
+  const { frameW, v } = useResponsive();
   const [route, setRoute] = useState('All routes');
 
+  const gutter = Math.round((frameW * REF.gutter) / REF.frame);
   const list = trips.filter((tr) => {
-    if (mode !== 'all' && tr.kind !== mode) return false;
     if (route === 'To Tunis' && !['Tunis', 'Sousse'].includes(tr.to)) return false;
     if (route === 'From Tunis' && tr.from !== 'Tunis') return false;
     return true;
   });
 
   return (
-    <Screen padded={false}>
-      <View style={{ paddingHorizontal: spacing.xl }}>
-        <HeaderBar />
-        <Text style={[type.overline, { color: colors.teal }]}>PARCELS & RIDES, COMMUNITY-POWERED</Text>
-        <Text style={[type.display, { marginTop: 4, marginBottom: spacing.lg }]}>{t.travelers}</Text>
-
-        {/* Two primary actions */}
-        <View style={{ flexDirection: 'row', gap: spacing.md, marginBottom: spacing.xl }}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/create/transport')}
-            style={({ pressed }) => [styles.action, { backgroundColor: colors.navy }, pressed && { opacity: 0.9 }]}
-          >
-            <Icon name="search" size={18} color={colors.onDark} />
-            <Text style={styles.actionLabel}>I need transport</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/create/transport')}
-            style={({ pressed }) => [styles.action, { backgroundColor: colors.teal }, pressed && { opacity: 0.9 }]}
-          >
-            <Icon name="plane" size={18} color={colors.white} />
-            <Text style={styles.actionLabel}>I offer transport</Text>
-          </Pressable>
+    <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingTop: Math.max(insets.top, v(PAGE_HEADER_REF.top)), paddingBottom: insets.bottom + v(28) }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={{ paddingHorizontal: gutter }}>
+          <PageHeader
+            eyebrow="BRIDGES HOME"
+            title="Travelers"
+            action={{ icon: 'plus', label: 'Offer a trip', onPress: () => router.push('/create/transport') }}
+          />
         </View>
 
-        {/* Mode tabs */}
-        <View style={styles.tabsRow}>
-          {(['all', 'offer', 'request'] as const).map((m) => (
-            <Pressable
-              key={m}
-              onPress={() => setMode(m)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: mode === m }}
-              style={[styles.tabBtn, mode === m && styles.tabBtnActive]}
-            >
-              <Text style={[styles.tabLabel, mode === m && styles.tabLabelActive]}>
-                {m === 'all' ? t.all : m === 'offer' ? 'Travelers' : 'Requests'}
-              </Text>
-            </Pressable>
+        <ChipRow style={{ paddingLeft: gutter, marginTop: v(REF.headerToChips), flexGrow: 0 }}>
+          {routeFilters.map((r) => (
+            <Chip key={r} label={r} selected={route === r} onPress={() => setRoute(r)} />
+          ))}
+        </ChipRow>
+
+        <View style={{ paddingHorizontal: gutter, marginTop: v(REF.chipsToList) }}>
+          {list.map((tr) => (
+            <TripCard key={tr.id} trip={tr} />
           ))}
         </View>
-      </View>
-
-      <ChipRow style={{ paddingLeft: spacing.xl, marginVertical: spacing.lg, flexGrow: 0 }}>
-        {routeFilters.map((r) => (
-          <Chip key={r} label={r} selected={route === r} onPress={() => setRoute(r)} />
-        ))}
-      </ChipRow>
-
-      <View style={{ paddingHorizontal: spacing.xl }}>
-        {list.map((tr) => (
-          <TripCard key={tr.id} trip={tr} />
-        ))}
-      </View>
-    </Screen>
+      </ScrollView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  action: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    height: 54,
-    borderRadius: radius.lg,
-  },
-  actionLabel: {
-    fontFamily: font.semibold,
-    fontSize: 13.5,
-    color: colors.white,
-  },
-  tabsRow: {
-    flexDirection: 'row',
-    backgroundColor: colors.sand,
-    borderRadius: radius.pill,
-    padding: 4,
-  },
-  tabBtn: {
-    flex: 1,
-    height: 38,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabBtnActive: {
-    backgroundColor: colors.navy,
-  },
-  tabLabel: {
-    fontFamily: font.medium,
-    fontSize: 13.5,
-    color: colors.muted,
-  },
-  tabLabelActive: {
-    color: colors.onDark,
-    fontFamily: font.semibold,
-  },
-});

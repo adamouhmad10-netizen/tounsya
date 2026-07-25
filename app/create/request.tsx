@@ -6,8 +6,8 @@ import { categoryMeta, people } from '../../src/data/mock';
 import type { CategoryId, IllustrationName } from '../../src/data/types';
 import { useApp } from '../../src/state/AppState';
 import { colors, spacing, type } from '../../src/theme/tokens';
-import { AnonymousBlock, ContactMethodRow } from '../../src/components/createShared';
-import { Badge, Button, Chip, Field, HeaderBar } from '../../src/components/ui';
+import { AnonymousBlock, ContactMethodRow, CreateHeader } from '../../src/components/createShared';
+import { Button, Chip, Field } from '../../src/components/ui';
 
 const catArt: Record<string, { ill: IllustrationName; tint: string }> = {
   housing: { ill: 'archWindow', tint: colors.blueSoft },
@@ -70,9 +70,8 @@ export default function CreateRequest() {
         contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: spacing.xl, paddingBottom: 60 }}
         keyboardShouldPersistTaps="handled"
       >
-        <HeaderBar right={<Badge kind="request" />} />
-        <Text style={[type.overline, { color: colors.blue }]}>I’M LOOKING FOR</Text>
-        <Text style={[type.display, { marginTop: 4, marginBottom: spacing.xxl }]}>New request</Text>
+        <CreateHeader title="Create a request" fallback="/(tabs)/home" />
+        <Text style={[type.display, { marginTop: 6, marginBottom: spacing.xl }]}>What are you looking for?</Text>
 
         <Text style={[type.overline, { marginBottom: spacing.sm }]}>{t.category}</Text>
         <View style={styles.chipWrap}>

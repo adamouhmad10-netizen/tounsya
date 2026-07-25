@@ -9,13 +9,14 @@ import { colors, font, radius, spacing, type } from '../../src/theme/tokens';
 import { Icon } from '../../src/components/Icon';
 import { Illustration } from '../../src/components/Illustration';
 import { Avatar, CircleButton, EmptyState, HeaderBar, Screen } from '../../src/components/ui';
+import { BottomNavigation } from '../../src/components/BottomNavigation';
 import type { Message } from '../../src/data/types';
 
 export default function Chat() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const conversation = conversations.find((c) => c.id === id) ?? conversations[0];
+  const conversation = conversations.find((c) => c.id === id || c.person.id === id) ?? conversations[0];
   const [messages, setMessages] = useState<Message[]>(conversation.messages);
   const [input, setInput] = useState('');
   const scrollRef = useRef<ScrollView>(null);
@@ -37,16 +38,16 @@ export default function Chat() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={{ flex: 1, paddingTop: insets.top + 8 }}>
+    <View style={styles.screen}>
+      <View style={{ paddingTop: insets.top + 8 }}>
         {/* Header */}
         <View style={styles.header}>
           <CircleButton icon="arrowLeft" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/messages'))} />
           <Avatar initial={conversation.person.initial} color={conversation.person.color} size={40} verified={conversation.person.verified} />
           <View style={{ flex: 1 }}>
             <Text style={type.bodyMedium} numberOfLines={1}>{conversation.person.name}</Text>
-            <Text style={[type.caption, { color: conversation.online ? colors.green : colors.faint }]}>
-              {conversation.online ? '● Online now' : 'Offline'}
+            <Text style={[type.caption, { color: colors.muted }]} numberOfLines={1}>
+              {conversation.context.label}
             </Text>
           </View>
           <CircleButton icon="phone" label="Call" bg={colors.sand} />
@@ -57,15 +58,17 @@ export default function Chat() {
           <View style={{ width: 46, height: 46, borderRadius: 12, overflow: 'hidden', backgroundColor: conversation.context.tint }}>
             <Illustration name={conversation.context.illustration} width={46} height={46} background={conversation.context.tint} />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[type.caption, { color: colors.blue }]}>{conversation.context.label}</Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={type.smallMedium} numberOfLines={1}>{conversation.context.title}</Text>
             <Text style={type.caption} numberOfLines={1}>{conversation.context.subtitle}</Text>
           </View>
-          <Icon name="chevronRight" size={16} color={colors.faint} />
+          <Text style={{ fontFamily: font.medium, fontSize: 13, color: colors.blue }}>View</Text>
         </View>
+      </View>
 
-        {/* Messages */}
+      {/* Messages + composer share the keyboard-avoiding region so the composer
+          lifts above the keyboard while the header and bottom nav stay put. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           ref={scrollRef}
           style={{ flex: 1 }}
@@ -75,26 +78,18 @@ export default function Chat() {
           {messages.map((m) => (
             <View key={m.id} style={[styles.bubble, m.fromMe ? styles.bubbleMe : styles.bubbleThem]}>
               <Text style={[type.body, m.fromMe && { color: colors.white }]}>{m.text}</Text>
-              <Text style={[type.caption, { marginTop: 3, alignSelf: 'flex-end' }, m.fromMe && { color: 'rgba(255,255,255,0.7)' }]}>
-                {m.time}
-              </Text>
             </View>
           ))}
+          <Text style={styles.dayStamp}>Today · {messages[messages.length - 1]?.time ?? '15:10'}</Text>
         </ScrollView>
 
-        {/* WhatsApp handoff */}
-        <Pressable accessibilityRole="button" style={styles.whatsappRow}>
-          <Icon name="whatsapp" size={15} color={colors.green} />
-          <Text style={[type.caption, { color: colors.green, fontFamily: font.semibold }]}>Continue on WhatsApp</Text>
-        </Pressable>
-
-        {/* Input */}
-        <View style={[styles.inputRow, { paddingBottom: Math.max(insets.bottom, 14) }]}>
-          <CircleButton icon="plus" label="Attach" bg={colors.sand} />
+        {/* Composer */}
+        <View style={styles.inputRow}>
+          <CircleButton icon="paperclip" label="Attach" bg={colors.sand} />
           <TextInput
             value={input}
             onChangeText={setInput}
-            placeholder="Message…"
+            placeholder="Write a message…"
             placeholderTextColor={colors.faint}
             style={styles.input}
             onSubmitEditing={send}
@@ -104,12 +99,19 @@ export default function Chat() {
             <Icon name="send" size={17} color={colors.white} />
           </Pressable>
         </View>
-      </View>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+
+      {/* Main bottom navigation with Messages active. */}
+      <BottomNavigation activeTab="messages" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.cream,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -142,9 +144,16 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 6,
   },
   bubbleMe: {
-    backgroundColor: colors.blue,
+    backgroundColor: colors.navy,
     alignSelf: 'flex-end',
     borderBottomRightRadius: 6,
+  },
+  dayStamp: {
+    fontFamily: font.regular,
+    fontSize: 12.5,
+    color: colors.muted,
+    textAlign: 'center',
+    marginTop: 8,
   },
   whatsappRow: {
     flexDirection: 'row',
@@ -160,9 +169,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.sm,
     backgroundColor: colors.cream,
+    // Lift the whole composer row clear of the raised centre + button: the
+    // button overhangs the nav top by ~18px, plus a 14px gap above it.
+    marginBottom: 32,
   },
   input: {
     flex: 1,
+    // Without this the web <input> keeps its intrinsic width and pushes the
+    // send button off the right edge on narrow phones.
+    minWidth: 0,
     height: 48,
     borderRadius: radius.pill,
     backgroundColor: colors.white,
@@ -176,8 +191,9 @@ const styles = StyleSheet.create({
   sendBtn: {
     width: 48,
     height: 48,
+    flexShrink: 0,
     borderRadius: 24,
-    backgroundColor: colors.blue,
+    backgroundColor: colors.teal,
     alignItems: 'center',
     justifyContent: 'center',
   },

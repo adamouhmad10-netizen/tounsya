@@ -1,125 +1,168 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { conversations } from '../../src/data/mock';
-import { colors, font, radius, spacing, type } from '../../src/theme/tokens';
-import { Icon } from '../../src/components/Icon';
-import { Avatar, EmptyState, Screen } from '../../src/components/ui';
+import { colors, font } from '../../src/theme/tokens';
+import { useResponsive } from '../../src/theme/responsive';
+import { Avatar, CircleButton } from '../../src/components/ui';
 import { useT } from '../../src/state/AppState';
+
+/**
+ * Messages — built to the approved frame `01-inbox 1.svg` (390x844): serif
+ * title with a compose circle button at y43, then conversation rows on a 78 px
+ * pitch separated by hairlines. The frame has no search field.
+ *
+ * Row: avatar 50 with a green verified badge, name + preview, time top-right,
+ * coral unread badge.
+ */
+const REF = { frame: 390, gutter: 20, titleTop: 43, titleToList: 58, rowHeight: 78 };
 
 export default function Inbox() {
   const router = useRouter();
   const t = useT();
-  const [query, setQuery] = useState('');
-
-  const list = conversations.filter((c) =>
-    query.trim() ? `${c.person.name} ${c.context.title}`.toLowerCase().includes(query.toLowerCase()) : true,
-  );
+  const insets = useSafeAreaInsets();
+  const { frameW, v } = useResponsive();
+  const gutter = Math.round((frameW * REF.gutter) / REF.frame);
 
   return (
-    <Screen padded={false}>
-      <View style={{ paddingHorizontal: spacing.xl }}>
-        <Text style={[type.display, { marginBottom: spacing.lg }]}>{t.messages}</Text>
-        <View style={styles.searchBox}>
-          <Icon name="search" size={17} color={colors.faint} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search conversations…"
-            placeholderTextColor={colors.faint}
-            style={styles.searchInput}
-            accessibilityLabel="Search conversations"
-          />
+    <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingTop: Math.max(insets.top, v(REF.titleTop)),
+          paddingHorizontal: gutter,
+          paddingBottom: 88 + insets.bottom + 24,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.headerRow}>
+          <Text style={styles.title}>{t.messages}</Text>
+          <CircleButton icon="edit" label="New message" onPress={() => {}} />
         </View>
-      </View>
 
-      {list.length === 0 ? (
-        <EmptyState
-          icon="message"
-          title="No conversations found"
-          body="Try a different name, or start a chat from any offer or request."
-        />
-      ) : (
-        list.map((c) => (
-          <Pressable
-            key={c.id}
-            accessibilityRole="button"
-            onPress={() => router.push(`/chat/${c.id}`)}
-            style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.sand }]}
-          >
-            <View>
-              <Avatar initial={c.person.initial} color={c.person.color} size={50} verified={c.person.verified} />
-              {c.online && <View style={styles.onlineDot} />}
-            </View>
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={[type.bodyMedium, { flex: 1 }]} numberOfLines={1}>{c.person.name}</Text>
-                <Text style={type.caption}>{c.time}</Text>
+        <View style={{ marginTop: v(REF.titleToList) }}>
+          {conversations.map((c, i) => (
+            <Pressable
+              key={c.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Chat with ${c.person.name}`}
+              onPress={() => router.push(`/chat/${c.id}`)}
+              style={({ pressed }) => [styles.row, i > 0 && styles.rowDivider, pressed && { backgroundColor: colors.sand }]}
+            >
+              <View>
+                <Avatar initial={c.person.initial} color={c.person.color} size={50} />
+                {c.person.verified && (
+                  <View style={styles.verified}>
+                    <View style={styles.verifiedInner} />
+                  </View>
+                )}
               </View>
-              <Text style={[type.caption, { color: colors.blue, marginTop: 1 }]} numberOfLines={1}>
-                {c.context.label} · {c.context.title}
-              </Text>
-              <Text
-                style={[type.small, { marginTop: 2 }, c.unread > 0 && { fontFamily: font.semibold, color: colors.ink }]}
-                numberOfLines={1}
-              >
-                {c.lastMessage}
-              </Text>
-            </View>
-            {c.unread > 0 && (
-              <View style={styles.unreadBadge}>
-                <Text style={styles.unreadText}>{c.unread}</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={styles.rowTop}>
+                  <Text style={styles.name} numberOfLines={1}>{c.person.name}</Text>
+                  <Text style={styles.time}>{c.time}</Text>
+                </View>
+                <View style={styles.rowBottom}>
+                  <Text
+                    style={[styles.preview, c.unread > 0 && { color: colors.ink, fontFamily: font.medium }]}
+                    numberOfLines={1}
+                  >
+                    {c.lastMessage}
+                  </Text>
+                  {c.unread > 0 && (
+                    <View style={styles.unread}>
+                      <Text style={styles.unreadText}>{c.unread}</Text>
+                    </View>
+                  )}
+                </View>
               </View>
-            )}
-          </Pressable>
-        ))
-      )}
-    </Screen>
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  searchBox: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    height: 48,
-    borderRadius: radius.pill,
-    backgroundColor: colors.white,
-    borderWidth: 1.3,
-    borderColor: colors.line,
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.md,
+    justifyContent: 'space-between',
   },
-  searchInput: {
-    flex: 1,
-    fontFamily: font.regular,
-    fontSize: 14.5,
+  title: {
+    fontFamily: font.serifBold,
+    fontSize: 30,
+    lineHeight: 38,
     color: colors.ink,
-    height: '100%',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: 13,
-    paddingHorizontal: spacing.xl,
+    gap: 14,
+    height: REF.rowHeight,
   },
-  onlineDot: {
+  rowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: colors.borderSoft,
+  },
+  verified: {
     position: 'absolute',
-    top: 1,
-    right: 1,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: colors.green,
+    right: -1,
+    bottom: -1,
+    width: 17,
+    height: 17,
+    borderRadius: 8.5,
+    backgroundColor: colors.greenInk,
     borderWidth: 2,
     borderColor: colors.cream,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  unreadBadge: {
-    minWidth: 22,
-    height: 22,
-    borderRadius: 11,
+  verifiedInner: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: colors.white,
+  },
+  rowTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  name: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: font.semibold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.ink,
+  },
+  time: {
+    fontFamily: font.regular,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.steel,
+  },
+  rowBottom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 3,
+  },
+  preview: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: font.regular,
+    fontSize: 13.5,
+    lineHeight: 18,
+    color: colors.muted,
+  },
+  unread: {
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
     backgroundColor: colors.coral,
     alignItems: 'center',
     justifyContent: 'center',
@@ -127,7 +170,7 @@ const styles = StyleSheet.create({
   },
   unreadText: {
     fontFamily: font.semibold,
-    fontSize: 11.5,
+    fontSize: 11,
     color: colors.white,
   },
 });

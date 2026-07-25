@@ -1,0 +1,73 @@
+{
+  "tounsya": {
+    "color": {
+      "cream": { "value": "#FFF7E8", "type": "color" },
+      "sand": { "value": "#F3E5CF", "type": "color" },
+      "sandDeep": { "value": "#EAD9BC", "type": "color" },
+      "white": { "value": "#FFFFFF", "type": "color" },
+      "navy": { "value": "#102A43", "type": "color" },
+      "navyDeep": { "value": "#0B1F33", "type": "color" },
+      "blue": { "value": "#215F88", "type": "color" },
+      "blueSoft": { "value": "#DCEAF2", "type": "color" },
+      "teal": { "value": "#1FA6AE", "type": "color" },
+      "tealDeep": { "value": "#15828A", "type": "color" },
+      "tealSoft": { "value": "#D9F0F1", "type": "color" },
+      "coral": { "value": "#EF5B4C", "type": "color" },
+      "coralDeep": { "value": "#D94A3C", "type": "color" },
+      "coralSoft": { "value": "#FCE3DF", "type": "color" },
+      "pink": { "value": "#F2436B", "type": "color" },
+      "pinkSoft": { "value": "#FBDDE5", "type": "color" },
+      "amber": { "value": "#F2A93B", "type": "color" },
+      "amberSoft": { "value": "#FBEBD1", "type": "color" },
+      "green": { "value": "#2EAD67", "type": "color" },
+      "greenSoft": { "value": "#DDF2E6", "type": "color" },
+      "ink": { "value": "#17232E", "type": "color" },
+      "muted": { "value": "#6B737B", "type": "color" },
+      "faint": { "value": "#9AA1A8", "type": "color" },
+      "onDark": { "value": "#FFF7E8", "type": "color" },
+      "line": { "value": "#EADFC9", "type": "color" },
+      "lineStrong": { "value": "#DCCDAF", "type": "color" },
+      "field": { "value": "#FFFDF7", "type": "color" },
+      "danger": { "value": "#D7402F", "type": "color" },
+      "logo": {
+        "navy": { "value": "#0B3866", "type": "color" },
+        "red": { "value": "#CE1126", "type": "color" },
+        "gray": { "value": "#7D7D82", "type": "color" }
+      }
+    },
+    "spacing": {
+      "xs": { "value": "4", "type": "spacing" },
+      "sm": { "value": "8", "type": "spacing" },
+      "md": { "value": "12", "type": "spacing" },
+      "lg": { "value": "16", "type": "spacing" },
+      "xl": { "value": "20", "type": "spacing" },
+      "xxl": { "value": "24", "type": "spacing" },
+      "xxxl": { "value": "32", "type": "spacing" },
+      "huge": { "value": "40", "type": "spacing" }
+    },
+    "radius": {
+      "sm": { "value": "10", "type": "borderRadius" },
+      "md": { "value": "14", "type": "borderRadius" },
+      "lg": { "value": "18", "type": "borderRadius" },
+      "xl": { "value": "22", "type": "borderRadius" },
+      "pill": { "value": "999", "type": "borderRadius" }
+    },
+    "typography": {
+      "display": { "value": { "fontFamily": "Fraunces", "fontWeight": "600", "fontSize": "32", "lineHeight": "38" }, "type": "typography" },
+      "title": { "value": { "fontFamily": "Fraunces", "fontWeight": "600", "fontSize": "26", "lineHeight": "32" }, "type": "typography" },
+      "heading": { "value": { "fontFamily": "Fraunces", "fontWeight": "600", "fontSize": "21", "lineHeight": "27" }, "type": "typography" },
+      "subheading": { "value": { "fontFamily": "Inter", "fontWeight": "600", "fontSize": "16", "lineHeight": "22" }, "type": "typography" },
+      "body": { "value": { "fontFamily": "Inter", "fontWeight": "400", "fontSize": "15", "lineHeight": "22" }, "type": "typography" },
+      "bodyMedium": { "value": { "fontFamily": "Inter", "fontWeight": "500", "fontSize": "15", "lineHeight": "22" }, "type": "typography" },
+      "small": { "value": { "fontFamily": "Inter", "fontWeight": "400", "fontSize": "13", "lineHeight": "18" }, "type": "typography" },
+      "caption": { "value": { "fontFamily": "Inter", "fontWeight": "500", "fontSize": "12", "lineHeight": "16" }, "type": "typography" },
+      "overline": { "value": { "fontFamily": "Inter", "fontWeight": "600", "fontSize": "11", "lineHeight": "14", "letterSpacing": "1.2" }, "type": "typography" }
+    },
+    "layout": {
+      "screenWidth": { "value": "390", "type": "sizing" },
+      "maxContentWidth": { "value": "430", "type": "sizing" },
+      "touchTarget": { "value": "44", "type": "sizing" },
+      "buttonHeight": { "value": "52", "type": "sizing" }
+    }
+  }
+}

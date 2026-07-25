@@ -4,7 +4,8 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../src/state/AppState';
 import { colors, font, radius, spacing, type } from '../../src/theme/tokens';
-import { Button, Chip, Field, HeaderBar, Toggle } from '../../src/components/ui';
+import { Button, Chip, Field, Toggle } from '../../src/components/ui';
+import { CreateHeader } from '../../src/components/createShared';
 
 const itemTypes = ['Documents', 'Medicine', 'Small gifts', 'Clothes', 'Food (sealed)', 'Electronics'];
 
@@ -31,9 +32,7 @@ export default function CreateTransport() {
         contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: spacing.xl, paddingBottom: 60 }}
         keyboardShouldPersistTaps="handled"
       >
-        <HeaderBar />
-        <Text style={[type.overline, { color: colors.teal }]}>TRAVELERS & TRANSPORT</Text>
-        <Text style={[type.display, { marginTop: 4, marginBottom: spacing.xl }]}>New trip</Text>
+        <CreateHeader title="Offer a trip" fallback="/(tabs)/home" />
 
         <View style={styles.modeRow}>
           {(['offer', 'request'] as const).map((m) => (

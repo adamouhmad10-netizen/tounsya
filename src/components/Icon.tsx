@@ -4,22 +4,29 @@ import { colors } from '../theme/tokens';
 
 export type IconName =
   | 'home' | 'compass' | 'plus' | 'message' | 'user' | 'users' | 'search' | 'sliders'
-  | 'heart' | 'heartFilled' | 'arrowLeft' | 'arrowRight' | 'chevronRight' | 'chevronDown'
+  | 'heart' | 'heartFilled' | 'arrowLeft' | 'arrowRight' | 'chevronRight' | 'chevronLeft' | 'chevronDown'
   | 'mapPin' | 'clock' | 'calendar' | 'check' | 'checkCircle' | 'shield' | 'shieldCheck'
   | 'phone' | 'send' | 'camera' | 'x' | 'share' | 'bookmark' | 'bookmarkFilled' | 'star'
   | 'briefcase' | 'gift' | 'plane' | 'bell' | 'globe' | 'lock' | 'eye' | 'alert' | 'flag'
   | 'mic' | 'sparkle' | 'edit' | 'trash' | 'logOut' | 'image' | 'moreHorizontal'
-  | 'externalLink' | 'refresh' | 'whatsapp' | 'settings' | 'moon' | 'sun' | 'grid' | 'list';
+  | 'externalLink' | 'refresh' | 'whatsapp' | 'settings' | 'moon' | 'sun' | 'grid' | 'list'
+  | 'helpCircle' | 'info' | 'filter' | 'navigation' | 'paperclip' | 'starOutline';
 
 interface Props {
   name: IconName;
   size?: number;
   color?: string;
+  /**
+   * Stroke in *viewBox* units. Leave unset: the approved frames draw every icon
+   * with a constant 2px stroke regardless of icon size, so the default scales
+   * the 24-unit viewBox value to land on 2 device px.
+   */
   strokeWidth?: number;
 }
 
-export function Icon({ name, size = 22, color = colors.ink, strokeWidth = 1.8 }: Props) {
-  const sp = { stroke: color, strokeWidth, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' as const };
+export function Icon({ name, size = 22, color = colors.ink, strokeWidth }: Props) {
+  const sw = strokeWidth ?? (2 * 24) / size;
+  const sp = { stroke: color, strokeWidth: sw, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' as const };
   const fp = { fill: color, stroke: 'none' as const };
   const inner = (() => {
     switch (name) {
@@ -47,8 +54,23 @@ export function Icon({ name, size = 22, color = colors.ink, strokeWidth = 1.8 }:
         return (<><Line x1="19" y1="12" x2="5" y2="12" {...sp} /><Polyline points="12 19 5 12 12 5" {...sp} /></>);
       case 'arrowRight':
         return (<><Line x1="5" y1="12" x2="19" y2="12" {...sp} /><Polyline points="12 5 19 12 12 19" {...sp} /></>);
+      case 'helpCircle':
+        return (<><Circle cx="12" cy="12" r="10" {...sp} /><Path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" {...sp} /><Line x1="12" y1="17" x2="12.01" y2="17" {...sp} /></>);
+      case 'info':
+        return (<><Circle cx="12" cy="12" r="10" {...sp} /><Line x1="12" y1="16" x2="12" y2="12" {...sp} /><Line x1="12" y1="8" x2="12.01" y2="8" {...sp} /></>);
       case 'chevronRight':
         return (<Polyline points="9 18 15 12 9 6" {...sp} />);
+      case 'filter':
+        // Funnel, as drawn in the approved Explore frame.
+        return (<Polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" {...sp} />);
+      case 'paperclip':
+        return (<Path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" {...sp} />);
+      case 'navigation':
+        // Outlined paper-plane / navigation arrow — the Travelers shortcut icon,
+        // traced from `01-home 1.svg` (hollow, 2px stroke, pointing up-right).
+        return (<Polygon points="4 11 21 3.5 13 20 11 13 4 11" {...sp} />);
+      case 'chevronLeft':
+        return (<Polyline points="15 18 9 12 15 6" {...sp} />);
       case 'chevronDown':
         return (<Polyline points="6 9 12 15 18 9" {...sp} />);
       case 'mapPin':
@@ -74,13 +96,16 @@ export function Icon({ name, size = 22, color = colors.ink, strokeWidth = 1.8 }:
       case 'x':
         return (<><Line x1="18" y1="6" x2="6" y2="18" {...sp} /><Line x1="6" y1="6" x2="18" y2="18" {...sp} /></>);
       case 'share':
-        return (<><Path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" {...sp} /><Polyline points="16 6 12 2 8 6" {...sp} /><Line x1="12" y1="2" x2="12" y2="15" {...sp} /></>);
+        return (<><Circle cx="18" cy="5" r="3" {...sp} /><Circle cx="6" cy="12" r="3" {...sp} /><Circle cx="18" cy="19" r="3" {...sp} /><Line x1="8.59" y1="13.51" x2="15.42" y2="17.49" {...sp} /><Line x1="15.41" y1="6.51" x2="8.59" y2="10.49" {...sp} /></>);
       case 'bookmark':
         return (<Path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" {...sp} />);
       case 'bookmarkFilled':
         return (<Path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" {...fp} />);
       case 'star':
         return (<Polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" {...fp} />);
+      case 'starOutline':
+        // Reviews icon — stroked 5-point star, traced from `01-profile 1.svg`.
+        return (<Polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" {...sp} />);
       case 'briefcase':
         return (<><Rect x="2" y="7" width="20" height="14" rx="2" {...sp} /><Path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" {...sp} /></>);
       case 'gift':
@@ -100,9 +125,10 @@ export function Icon({ name, size = 22, color = colors.ink, strokeWidth = 1.8 }:
       case 'flag':
         return (<><Path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" {...sp} /><Line x1="4" y1="22" x2="4" y2="15" {...sp} /></>);
       case 'mic':
-        return (<><Path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" {...sp} /><Path d="M19 10v2a7 7 0 0 1-14 0v-2" {...sp} /><Line x1="12" y1="19" x2="12" y2="23" {...sp} /></>);
+        return (<><Path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" {...sp} /><Path d="M19 10v2a7 7 0 0 1-14 0v-2" {...sp} /><Line x1="12" y1="19" x2="12" y2="22" {...sp} /><Line x1="8" y1="22" x2="16" y2="22" {...sp} /></>);
       case 'sparkle':
-        return (<><Path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" {...fp} /><Circle cx="19" cy="17" r="1.6" {...fp} /><Circle cx="5.5" cy="18" r="1.1" {...fp} /></>);
+        // Traced from the Ask-Tounsya-AI glyph in `01-home 1.svg`.
+        return (<Path d="M12 2.5 14.4 9.8 22 11.3 14.4 12.8 12 20.1 9.6 12.8 2 11.3 9.6 9.8 12 2.5Z" {...sp} />);
       case 'edit':
         return (<><Path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" {...sp} /><Path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" {...sp} /></>);
       case 'trash':
@@ -112,7 +138,7 @@ export function Icon({ name, size = 22, color = colors.ink, strokeWidth = 1.8 }:
       case 'image':
         return (<><Rect x="3" y="3" width="18" height="18" rx="2" {...sp} /><Circle cx="8.5" cy="8.5" r="1.5" {...sp} /><Polyline points="21 15 16 10 5 21" {...sp} /></>);
       case 'moreHorizontal':
-        return (<><Circle cx="12" cy="12" r="1.4" {...fp} /><Circle cx="19" cy="12" r="1.4" {...fp} /><Circle cx="5" cy="12" r="1.4" {...fp} /></>);
+        return (<><Circle cx="12" cy="12" r="1" {...fp} /><Circle cx="19" cy="12" r="1" {...fp} /><Circle cx="5" cy="12" r="1" {...fp} /></>);
       case 'externalLink':
         return (<><Path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" {...sp} /><Polyline points="15 3 21 3 21 9" {...sp} /><Line x1="10" y1="14" x2="21" y2="3" {...sp} /></>);
       case 'refresh':
